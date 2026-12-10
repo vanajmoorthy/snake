@@ -8,6 +8,8 @@ var Leaderboard = (function () {
     var scores = null;
     var myId = localStorage.getItem("snake.lastId");
     var pendingScore = 0;
+    var gameToken = null;
+    var pendingToken = null;
 
     var list = document.getElementById("score-list");
     var status = document.getElementById("scores-status");
@@ -57,7 +59,7 @@ var Leaderboard = (function () {
     }
 
     function request(options) {
-        return fetch(API, options).then(function (res) {
+        return fetch(options.url || API, options).then(function (res) {
             if (!res.ok) {
                 var error = new Error("Request failed: " + res.status);
                 error.status = res.status;
@@ -102,8 +104,24 @@ var Leaderboard = (function () {
         saveButton.disabled = !enabled;
     }
 
+    // The server hands out a signed token when a game starts and wants it back
+    // with the score, so a score can't be saved without having played.
+    function onGameStart() {
+        gameToken = null;
+
+        request({ method: "POST", url: API + "/start" })
+            .then(function (data) {
+                gameToken = data.token;
+            })
+            .catch(function () {
+                gameToken = null;
+            });
+    }
+
     function onGameOver(score) {
         pendingScore = score;
+        pendingToken = gameToken;
+        gameToken = null;
         result.textContent = "";
         setFormEnabled(true);
         form.hidden = !qualifies(score);
@@ -147,7 +165,7 @@ var Leaderboard = (function () {
         request({
             method: "POST",
             headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ name: name, score: pendingScore })
+            body: JSON.stringify({ name: name, score: pendingScore, token: pendingToken })
         })
             .then(onSaved)
             .catch(function (error) {
@@ -155,6 +173,9 @@ var Leaderboard = (function () {
 
                 if (error.status === 429) {
                     result.textContent = "Someone on your network just saved. Try again in a few seconds.";
+                } else if (error.status === 400 || error.status === 409) {
+                    form.hidden = true;
+                    result.textContent = "Couldn't save that score.";
                 } else {
                     result.textContent = "Couldn't save that. Try again?";
                 }
@@ -194,6 +215,7 @@ var Leaderboard = (function () {
     load();
 
     return {
+        onGameStart: onGameStart,
         onGameOver: onGameOver
     };
 })();

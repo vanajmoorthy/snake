@@ -1,10 +1,18 @@
 import { getStore } from "@netlify/blobs";
+import { createHmac, timingSafeEqual } from "node:crypto";
 
 const SCORES_KEY = "top";
 const BOARD_SIZE = 10;
 const MAX_NAME_LENGTH = 12;
-const MAX_BODY_BYTES = 500;
+const MAX_BODY_BYTES = 1000;
 const SECONDS_BETWEEN_SAVES = 5;
+
+// Every save needs a token from /api/scores/start, signed with SCORE_SECRET.
+// A token works once, and only if the game lasted long enough for the score.
+// Even at top speed with every food in bonus mode a real game is far slower
+// than this, so it only catches made-up numbers.
+const MIN_MS_PER_POINT = 100;
+const MAX_GAME_HOURS = 6;
 
 // A full 21x21 board minus the 3 cells the snake starts with,
 // with every food eaten in bonus mode (worth 3).
@@ -70,6 +78,77 @@ async function isRateLimited(store, ip) {
     return false;
 }
 
+function sign(payload, secret) {
+    return createHmac("sha256", secret).update(payload).digest("base64url");
+}
+
+function sameText(a, b) {
+    const left = Buffer.from(a);
+    const right = Buffer.from(b);
+
+    return left.length === right.length && timingSafeEqual(left, right);
+}
+
+function makeToken(secret) {
+    const payload = Buffer.from(JSON.stringify({
+        game: crypto.randomUUID(),
+        started: Date.now()
+    })).toString("base64url");
+
+    return payload + "." + sign(payload, secret);
+}
+
+// Returns the game id and start time, or null if the token is forged or stale.
+function readToken(token, secret) {
+    if (typeof token !== "string") {
+        return null;
+    }
+
+    const parts = token.split(".");
+    if (parts.length !== 2 || !sameText(parts[1], sign(parts[0], secret))) {
+        return null;
+    }
+
+    let game;
+    try {
+        game = JSON.parse(Buffer.from(parts[0], "base64url").toString());
+    } catch (error) {
+        return null;
+    }
+
+    const age = Date.now() - game.started;
+    if (!(age >= 0 && age < MAX_GAME_HOURS * 3600 * 1000)) {
+        return null;
+    }
+
+    return game;
+}
+
+async function deleteScore(store, id) {
+    for (let attempt = 0; attempt < 5; attempt++) {
+        const current = await store.getWithMetadata(SCORES_KEY, { type: "json" });
+
+        if (!current || !Array.isArray(current.data)) {
+            return false;
+        }
+
+        const scores = current.data.filter(function (entry) {
+            return entry.id !== id;
+        });
+
+        if (scores.length === current.data.length) {
+            return false;
+        }
+
+        const result = await store.setJSON(SCORES_KEY, scores, { onlyIfMatch: current.etag });
+        if (result.modified) {
+            return true;
+        }
+    }
+
+    return false;
+}
+
 async function readBody(req) {
     const declaredLength = Number(req.headers.get("content-length"));
 
@@ -120,6 +199,33 @@ async function saveScore(store, entry) {
 
 export default async function handler(req, context) {
     const store = getStore({ name: "leaderboard", consistency: "strong" });
+    const secret = process.env.SCORE_SECRET;
+    const url = new URL(req.url);
+
+    if (url.pathname.endsWith("/start")) {
+        if (req.method !== "POST") {
+            return reply({ error: "Method not allowed" }, 405);
+        }
+
+        if (!secret) {
+            return reply({ error: "Scores aren't set up" }, 500);
+        }
+
+        return reply({ token: makeToken(secret) });
+    }
+
+    // Removing a score: DELETE /api/scores?id=... with "Authorization: Bearer <ADMIN_SECRET>".
+    if (req.method === "DELETE") {
+        const admin = process.env.ADMIN_SECRET;
+        const given = (req.headers.get("authorization") || "").replace(/^Bearer /, "");
+
+        if (!admin || !sameText(given, admin)) {
+            return reply({ error: "Not allowed" }, 403);
+        }
+
+        const removed = await deleteScore(store, url.searchParams.get("id"));
+        return reply({ removed: removed }, removed ? 200 : 404);
+    }
 
     if (req.method === "GET") {
         const scores = await store.get(SCORES_KEY, { type: "json" });
@@ -146,8 +252,24 @@ export default async function handler(req, context) {
         return reply({ error: "Bad score" }, 400);
     }
 
+    if (!secret) {
+        return reply({ error: "Scores aren't set up" }, 500);
+    }
+
+    const game = readToken(body.token, secret);
+    if (!game || Date.now() - game.started < score * MIN_MS_PER_POINT) {
+        return reply({ error: "Bad score" }, 400);
+    }
+
     if (await isRateLimited(store, context.ip)) {
         return reply({ error: "Slow down" }, 429);
+    }
+
+    // Each game can only be saved once.
+    const usedKey = "game/" + game.game;
+    const firstUse = await store.setJSON(usedKey, Date.now(), { onlyIfNew: true });
+    if (!firstUse.modified) {
+        return reply({ error: "Already saved" }, 409);
     }
 
     const entry = {
@@ -159,6 +281,7 @@ export default async function handler(req, context) {
 
     const scores = await saveScore(store, entry);
     if (!scores) {
+        await store.delete(usedKey);
         return reply({ error: "Busy, try again" }, 503);
     }
 
@@ -177,5 +300,5 @@ export default async function handler(req, context) {
 }
 
 export const config = {
-    path: "/api/scores"
+    path: ["/api/scores", "/api/scores/start"]
 };
