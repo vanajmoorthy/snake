@@ -6,8 +6,9 @@ const MAX_NAME_LENGTH = 12;
 const MAX_BODY_BYTES = 500;
 const SECONDS_BETWEEN_SAVES = 5;
 
-// A full 21x21 board minus the 3 cells the snake starts with.
-const MAX_SCORE = 21 * 21 - 3;
+// A full 21x21 board minus the 3 cells the snake starts with,
+// with every food eaten in bonus mode (worth 3).
+const MAX_SCORE = (21 * 21 - 3) * 3;
 
 function reply(body, status) {
     return new Response(JSON.stringify(body), {
