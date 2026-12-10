@@ -1,7 +1,8 @@
 // Global high scores, saved by netlify/functions/scores.mjs.
 // If that isn't running, the game still works and the list just says it's offline.
 var Leaderboard = (function () {
-    var API = "/api/scores";
+    // Relative, so it also works when the game is served under vanaj.io/snake.
+    var API = "api/scores";
     var SIZE = 10;
 
     var scores = null;
