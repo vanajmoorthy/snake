@@ -5,10 +5,11 @@ var HUD_HEIGHT = 52;
 var SIDEBAR_WIDTH = 260;
 
 var START_SPEED = 6;
-var MAX_SPEED = 11;
-var SPEED_RAMP = 40;
+var MAX_SPEED = 9.5;
+var TOP_SPEED_AT = 70;
 
 var MINI_LIFETIME = 10000;
+var TRAP_SIZE = 80;
 var BONUS_TIME = 12000;
 var BONUS_POINTS = 3;
 
@@ -196,7 +197,13 @@ function pickLocation() {
 }
 
 function setState(next) {
+    var newRun = next === "playing" && (state === "ready" || state === "dead");
     state = next;
+
+    if (newRun) {
+        Leaderboard.onGameStart();
+    }
+
     document.body.dataset.state = next;
 
     var canPause = next === "playing" || next === "paused";
@@ -304,10 +311,11 @@ function draw() {
     updateBonusBar();
 }
 
-// Speeds up quickly at first, then levels off so it never quite reaches MAX_SPEED.
-// SPEED_RAMP is how many foods it takes to get about two thirds of the way there.
+// Speeds up a little faster early on, easing off until it reaches MAX_SPEED
+// after TOP_SPEED_AT foods, then stays there.
 function stepTime() {
-    var progress = 1 - Math.exp(-foodsEaten / SPEED_RAMP);
+    var t = Math.min(foodsEaten / TOP_SPEED_AT, 1);
+    var progress = 1 - Math.pow(1 - t, 1.5);
     var movesPerSecond = START_SPEED + (MAX_SPEED - START_SPEED) * progress;
 
     return 1000 / movesPerSecond;
@@ -353,7 +361,9 @@ function movePlayer() {
     }
 
     if (mini && mini.occupies(head.x, head.y)) {
-        catchMini();
+        catchMini("BONUS!");
+    } else if (miniTrapped()) {
+        catchMini("SURROUNDED!");
     }
 
     if (result === "ate") {
@@ -437,14 +447,23 @@ function nextMiniScore(score) {
 }
 
 function spawnMini() {
-    var cells = freeCells(7);
-    if (cells.length === 0) {
+    var cells = shuffle(freeCells(7));
+    var cell = null;
+
+    // Don't drop it into a pocket you've already closed off.
+    for (var i = 0; i < cells.length && !cell; i++) {
+        mini = new MiniSnake(cells[i].x, cells[i].y, COLS, ROWS);
+
+        if (!miniTrapped()) {
+            cell = cells[i];
+        }
+    }
+
+    if (!cell) {
+        mini = null;
         return;
     }
 
-    var cell = random(cells);
-
-    mini = new MiniSnake(cell.x, cell.y, COLS, ROWS);
     miniEndsAt = playTime + MINI_LIFETIME;
     miniTimer = 0;
 
@@ -474,14 +493,72 @@ function updateMini(elapsed) {
         mini.move(function (x, y) {
             return s.occupies(x, y) || isFood(x, y) || bombAt(x, y);
         }, s.head());
+
+        if (miniTrapped()) {
+            catchMini("SURROUNDED!");
+            return;
+        }
     }
 }
 
-function catchMini() {
+// The mini snake counts as caught if your body (plus the walls) has closed it
+// into a small pocket. Flood fills out from its head, treating only your body
+// as a barrier, and gives up once the pocket is clearly too big to count.
+// The pocket also has to be the smaller side, so a long snake splitting the
+// board in two doesn't trap it by accident.
+function miniTrapped() {
+    if (!mini) {
+        return false;
+    }
+
+    var start = mini.head();
+    var seen = {};
+    var queue = [start];
+    seen[start.x + "," + start.y] = true;
+    var size = 0;
+    var free = COLS * ROWS - s.body.length;
+
+    while (queue.length > 0) {
+        var cell = queue.pop();
+        size++;
+
+        if (size > TRAP_SIZE || size * 2 >= free) {
+            return false;
+        }
+
+        var around = [
+            { x: cell.x + 1, y: cell.y },
+            { x: cell.x - 1, y: cell.y },
+            { x: cell.x, y: cell.y + 1 },
+            { x: cell.x, y: cell.y - 1 }
+        ];
+
+        for (var i = 0; i < around.length; i++) {
+            var next = around[i];
+
+            if (s.wrap) {
+                next.x = (next.x + COLS) % COLS;
+                next.y = (next.y + ROWS) % ROWS;
+            } else if (next.x < 0 || next.y < 0 || next.x >= COLS || next.y >= ROWS) {
+                continue;
+            }
+
+            var key = next.x + "," + next.y;
+            if (!seen[key] && !s.occupies(next.x, next.y)) {
+                seen[key] = true;
+                queue.push(next);
+            }
+        }
+    }
+
+    return true;
+}
+
+function catchMini(label) {
     var head = mini.head();
 
     Effects.burst(head.x, head.y, 120);
-    Effects.float(head.x, head.y, "BONUS!", COLORS.gold, true);
+    Effects.float(head.x, head.y, label, COLORS.gold, true);
     Sound.play("caught");
 
     mini = null;
