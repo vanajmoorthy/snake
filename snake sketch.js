@@ -4,18 +4,16 @@ var MAX_CELL = 40;
 var HUD_HEIGHT = 52;
 var SIDEBAR_WIDTH = 260;
 
-var START_SPEED = 5;
-var MAX_SPEED = 12;
-var SPEED_PER_FOOD = 0.2;
+var START_SPEED = 6;
+var MAX_SPEED = 11;
+var SPEED_RAMP = 40;
 
-var MINI_EVERY = 15;
-var MINI_STEP_MS = 120;
 var MINI_LIFETIME = 10000;
 var BONUS_TIME = 12000;
 var BONUS_POINTS = 3;
 
 var SIX_SEVEN = 67;
-var INFINITY_AT = 60;
+var INFINITY_AT = 45;
 var BOMBS_AT = 75;
 var BOMB_LIFETIME = 9000;
 
@@ -44,7 +42,7 @@ var bestScore = Number(localStorage.getItem("snake.best")) || 0;
 // Everything below is reset at the start of each game.
 var playTime = 0;
 var foodsEaten = 0;
-var nextMiniAt = MINI_EVERY;
+var nextMiniAt = 0;
 var mini = null;
 var miniEndsAt = 0;
 var miniTimer = 0;
@@ -135,7 +133,7 @@ function newGame() {
 
     playTime = 0;
     foodsEaten = 0;
-    nextMiniAt = MINI_EVERY;
+    nextMiniAt = nextMiniScore(0);
     mini = null;
     bonusEndsAt = 0;
     infinity = false;
@@ -306,9 +304,11 @@ function draw() {
     updateBonusBar();
 }
 
-// The snake starts slow and speeds up a little with every food, up to a cap.
+// Speeds up quickly at first, then levels off so it never quite reaches MAX_SPEED.
+// SPEED_RAMP is how many foods it takes to get about two thirds of the way there.
 function stepTime() {
-    var movesPerSecond = Math.min(MAX_SPEED, START_SPEED + foodsEaten * SPEED_PER_FOOD);
+    var progress = 1 - Math.exp(-foodsEaten / SPEED_RAMP);
+    var movesPerSecond = START_SPEED + (MAX_SPEED - START_SPEED) * progress;
 
     return 1000 / movesPerSecond;
 }
@@ -413,7 +413,7 @@ function checkMilestones(before, after) {
     }
 
     if (after >= nextMiniAt) {
-        nextMiniAt = (Math.floor(after / MINI_EVERY) + 1) * MINI_EVERY;
+        nextMiniAt = nextMiniScore(after);
 
         if (!mini && !bonusActive()) {
             spawnMini();
@@ -422,6 +422,19 @@ function checkMilestones(before, after) {
 }
 
 // ---------- mini snake + bonus mode ----------
+
+// The mini snake shows up at 10, 30, then every 15 from 45 onwards.
+function nextMiniScore(score) {
+    if (score < 10) {
+        return 10;
+    }
+
+    if (score < 30) {
+        return 30;
+    }
+
+    return 45 + (Math.floor((score - 45) / 15) + 1) * 15;
+}
 
 function spawnMini() {
     var cells = freeCells(7);
@@ -454,8 +467,9 @@ function updateMini(elapsed) {
 
     miniTimer += elapsed;
 
-    while (miniTimer >= MINI_STEP_MS) {
-        miniTimer -= MINI_STEP_MS;
+    // The mini snake always moves at the same speed as you.
+    while (miniTimer >= stepTime()) {
+        miniTimer -= stepTime();
 
         mini.move(function (x, y) {
             return s.occupies(x, y) || isFood(x, y) || bombAt(x, y);
