@@ -1,0 +1,11 @@
+{
+  "name": "snake",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "npx netlify-cli@latest dev"
+  },
+  "dependencies": {
+    "@netlify/blobs": "^11.1.13"
+  }
+}
