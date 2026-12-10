@@ -28,12 +28,18 @@
         <div class="legend" title="Score">
           <span class="dot" aria-hidden="true"></span>
           <span id="score" aria-label="Score">0</span>
+          <span id="badge-bonus" class="badge bonus" title="Bonus: every food is worth 3" hidden>×3</span>
+          <span id="badge-infinity" class="badge infinity" title="Infinity mode: the walls wrap around" hidden>∞</span>
         </div>
         <div class="legend best" title="Your best">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 4h8v5a4 4 0 0 1-8 0V4ZM8 6H5v1a3 3 0 0 0 3 3M16 6h3v1a3 3 0 0 1-3 3M12 13v4M8 20h8M10 17h4"/></svg>
           <span id="best" aria-label="Your best">0</span>
         </div>
         <div class="actions">
+          <button id="sound-btn" class="icon-btn" aria-label="Turn sound off">
+            <svg class="i-sound" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9H4Z"/><path d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/></svg>
+            <svg class="i-muted" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9H4Z"/><path d="m17 9 5 6M22 9l-5 6"/></svg>
+          </button>
           <button id="board-btn" class="icon-btn" aria-label="High scores">
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 20V10m7 10V4m7 16v-7"/></svg>
           </button>
@@ -45,11 +51,12 @@
       </header>
 
       <div class="board" id="board">
+        <div class="bonus-bar" id="bonus-bar"></div>
         <div class="overlay" id="overlay">
           <div class="card" data-panel="ready">
             <p class="big">Snake</p>
             <p class="hint">
-              <span class="only-mouse">Arrow keys or WASD to start. Space to pause.</span>
+              <span class="only-mouse">Arrow keys or WASD to start. Space to pause, M to mute.</span>
               <span class="only-touch">Swipe to start.</span>
             </p>
           </div>
@@ -95,9 +102,13 @@
   </main>
 
   <script src="p5.min.js"></script>
+  <script src="sound.js"></script>
+  <script src="effects.js"></script>
   <script src="snake.js"></script>
+  <script src="minisnake.js"></script>
   <script src="snake sketch.js"></script>
   <script src="leaderboard.js"></script>
+  <script src="dev.js"></script>
 </body>
 
 </html>

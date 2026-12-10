@@ -45,7 +45,7 @@ body {
 }
 
 @media (max-width: 499px) {
-  :root { --pad: 12px; }
+  :root { --pad: 6px; }
 }
 
 /* ---------- HUD ---------- */
@@ -273,4 +273,68 @@ input {
 
 @media (min-aspect-ratio: 5/4) and (min-width: 640px) {
   #board-btn { display: none; }
+}
+
+/* ---------- sound ---------- */
+
+#sound-btn .i-muted { display: none; }
+#sound-btn.is-muted .i-muted { display: block; }
+#sound-btn.is-muted .i-sound { display: none; }
+#sound-btn.is-muted { color: var(--muted); }
+
+/* ---------- bonus + infinity ---------- */
+
+:root {
+  --gold: rgb(255, 196, 40);
+  --purple: rgb(190, 130, 255);
+}
+
+.badge {
+  font-size: 13px;
+  font-weight: bold;
+  padding: 2px 7px;
+  border-radius: 999px;
+  color: var(--bg);
+}
+.badge.bonus { background: var(--gold); animation: throb 0.5s ease-in-out infinite alternate; }
+.badge.infinity { background: var(--purple); font-size: 15px; padding: 0 7px; }
+
+.bonus-bar {
+  position: absolute;
+  top: 0;
+  left: 0;
+  height: 4px;
+  width: 0;
+  background: var(--gold);
+  z-index: 2;
+  display: none;
+}
+body.bonus .bonus-bar { display: block; }
+
+body.bonus .board {
+  box-shadow: 0 0 0 2px var(--gold), 0 0 28px rgba(255, 196, 40, 0.35);
+  animation: glow 0.6s ease-in-out infinite alternate;
+}
+
+body.infinity .board {
+  outline: 2px dashed var(--purple);
+  outline-offset: 4px;
+}
+
+.board.pop canvas { animation: pop 0.35s ease-out; }
+
+@keyframes throb {
+  to { transform: scale(1.12); }
+}
+
+@keyframes glow {
+  to { box-shadow: 0 0 0 2px var(--gold), 0 0 44px rgba(255, 196, 40, 0.6); }
+}
+
+@keyframes pop {
+  40% { transform: scale(1.035); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .badge.bonus, body.bonus .board, .board.pop canvas { animation: none; }
 }

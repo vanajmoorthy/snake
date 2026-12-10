@@ -1,52 +1,86 @@
 var COLS = 21;
 var ROWS = 21;
-var MAX_CELL = 30;
-var START_SPEED = 6;
-var MAX_SPEED = 12;
-var SPEED_PER_FOOD = 0.2;
+var MAX_CELL = 40;
 var HUD_HEIGHT = 52;
 var SIDEBAR_WIDTH = 260;
+
+var START_SPEED = 5;
+var MAX_SPEED = 12;
+var SPEED_PER_FOOD = 0.2;
+
+var MINI_EVERY = 15;
+var MINI_STEP_MS = 120;
+var MINI_LIFETIME = 10000;
+var BONUS_TIME = 12000;
+var BONUS_POINTS = 3;
+
+var SIX_SEVEN = 67;
+var INFINITY_AT = 60;
+var BOMBS_AT = 75;
+var BOMB_LIFETIME = 9000;
 
 var COLORS = {
     light: [46, 46, 46],
     dark: [37, 37, 37],
     snake: [240, 66, 58],
+    stripe: [204, 50, 44],
     head: [255, 84, 74],
     eye: [24, 24, 24],
-    food: [29, 167, 234]
+    food: [29, 167, 234],
+    gold: [255, 196, 40],
+    purple: [190, 130, 255],
+    grey: [150, 150, 150]
 };
 
 var s;
 var food;
 var scl = MAX_CELL;
+var gridImage = null;
 var state = "ready";
 var lastTime = 0;
 var timeSinceStep = 0;
 var bestScore = Number(localStorage.getItem("snake.best")) || 0;
 
+// Everything below is reset at the start of each game.
+var playTime = 0;
+var foodsEaten = 0;
+var nextMiniAt = MINI_EVERY;
+var mini = null;
+var miniEndsAt = 0;
+var miniTimer = 0;
+var bonusEndsAt = 0;
+var infinity = false;
+var bombs = [];
+var nextBombAt = 0;
+var sixSevenUntil = 0;
+
 var ui = {};
 
 function setup() {
+    ui.board = document.getElementById("board");
     ui.score = document.getElementById("score");
     ui.best = document.getElementById("best");
     ui.pause = document.getElementById("pause-btn");
+    ui.sound = document.getElementById("sound-btn");
     ui.overlay = document.getElementById("overlay");
     ui.finalScore = document.getElementById("final-score");
     ui.dieTitle = document.getElementById("die-title");
+    ui.bonusBar = document.getElementById("bonus-bar");
 
     var size = boardSize();
     var canvas = createCanvas(size, size);
     canvas.parent("board");
     frameRate(60);
+    textFont("monospace");
 
     s = new Snake(COLS, ROWS);
-    pickLocation();
+    newGame();
     setState("ready");
-    updateScore();
 
     bindKeys();
     bindButtons();
     bindSwipes();
+    updateSoundButton();
 
     window.addEventListener("resize", onResize);
 
@@ -65,7 +99,7 @@ function isWide() {
 function boardSize() {
     var pad = 24;
     if (window.innerWidth < 500) {
-        pad = 12;
+        pad = 6;
     }
 
     var availableWidth = window.innerWidth - pad * 2;
@@ -87,23 +121,79 @@ function boardSize() {
 function onResize() {
     var size = boardSize();
     resizeCanvas(size, size);
+
+    if (gridImage) {
+        gridImage.remove();
+        gridImage = null;
+    }
 }
 
-function pickLocation() {
-    var free = [];
+// ---------- game state ----------
+
+function newGame() {
+    s.reset();
+
+    playTime = 0;
+    foodsEaten = 0;
+    nextMiniAt = MINI_EVERY;
+    mini = null;
+    bonusEndsAt = 0;
+    infinity = false;
+    bombs = [];
+    sixSevenUntil = 0;
+
+    Effects.clear();
+    setBonusLook(false);
+    setInfinityLook(false);
+    pickLocation();
+    updateScore();
+}
+
+function isFood(x, y) {
+    return food && food.x === x && food.y === y;
+}
+
+function bombAt(x, y) {
+    for (var i = 0; i < bombs.length; i++) {
+        if (bombs[i].x === x && bombs[i].y === y) {
+            return true;
+        }
+    }
+
+    return false;
+}
+
+function isTaken(x, y) {
+    if (s.occupies(x, y) || isFood(x, y) || bombAt(x, y)) {
+        return true;
+    }
+
+    return mini !== null && mini.occupies(x, y);
+}
+
+function freeCells(minDistanceFromHead) {
+    var head = s.head();
+    var cells = [];
 
     for (var x = 0; x < COLS; x++) {
         for (var y = 0; y < ROWS; y++) {
-            if (!s.occupies(x, y)) {
-                free.push({ x: x, y: y });
+            var distance = Math.abs(x - head.x) + Math.abs(y - head.y);
+
+            if (distance >= minDistanceFromHead && !isTaken(x, y)) {
+                cells.push({ x: x, y: y });
             }
         }
     }
 
-    if (free.length === 0) {
-        food = null;
-    } else {
-        food = random(free);
+    return cells;
+}
+
+function pickLocation() {
+    food = null;
+
+    var cells = freeCells(0);
+    if (cells.length > 0) {
+        food = random(cells);
     }
 }
 
@@ -126,6 +216,12 @@ function setState(next) {
     if (next === "playing") {
         lastTime = millis();
         timeSinceStep = 0;
+
+        if (bonusActive()) {
+            Sound.startMusic();
+        }
+    } else {
+        Sound.stopMusic();
     }
 }
 
@@ -141,9 +237,7 @@ function showOverlay(name) {
 
 function startGame() {
     if (state === "dead") {
-        s.reset();
-        pickLocation();
-        updateScore();
+        newGame();
     }
 
     setState("playing");
@@ -169,7 +263,7 @@ function turn(x, y) {
     }
 }
 
-function die() {
+function die(reason) {
     if (s.count > bestScore) {
         bestScore = s.count;
         localStorage.setItem("snake.best", bestScore);
@@ -178,13 +272,16 @@ function die() {
     updateScore();
     ui.finalScore.textContent = s.count;
 
-    if (food) {
-        ui.dieTitle.textContent = "I have diagnosed you with a big case of die.";
-    } else {
+    if (reason === "bomb") {
+        ui.dieTitle.textContent = "Boom. That was a bomb, not food.";
+    } else if (reason === "full") {
         ui.dieTitle.textContent = "You filled the whole board. Respect.";
+    } else {
+        ui.dieTitle.textContent = "I have diagnosed you with a big case of die.";
     }
 
     setState("dead");
+    Sound.play("die");
     Leaderboard.onGameOver(s.count);
 }
 
@@ -193,6 +290,8 @@ function updateScore() {
     ui.best.textContent = Math.max(bestScore, s.count);
 }
 
+// ---------- loop ----------
+
 function draw() {
     if (state === "playing") {
         step();
@@ -200,58 +299,287 @@ function draw() {
 
     drawGrid();
     drawFood();
+    drawBombs();
+    drawMini();
     drawSnake();
+    Effects.draw(scl);
+    updateBonusBar();
 }
 
-// Rendering runs at 60fps, but the snake only moves a few times a second.
-// It starts slow and speeds up a little with every food, up to a cap.
+// The snake starts slow and speeds up a little with every food, up to a cap.
 function stepTime() {
-    var movesPerSecond = Math.min(MAX_SPEED, START_SPEED + s.count * SPEED_PER_FOOD);
+    var movesPerSecond = Math.min(MAX_SPEED, START_SPEED + foodsEaten * SPEED_PER_FOOD);
 
     return 1000 / movesPerSecond;
 }
 
+// Rendering runs at 60fps, but the snakes only move a few times a second.
 function step() {
     var now = millis();
-    timeSinceStep += now - lastTime;
+    var elapsed = Math.min(now - lastTime, 250);
     lastTime = now;
 
-    if (timeSinceStep > stepTime() * 3) {
-        timeSinceStep = stepTime();
-    }
+    playTime += elapsed;
+    timeSinceStep += elapsed;
 
     while (timeSinceStep >= stepTime() && state === "playing") {
         timeSinceStep -= stepTime();
+        movePlayer();
+    }
 
-        var result = s.update(food);
+    if (state !== "playing") {
+        return;
+    }
 
-        if (result === "dead") {
-            die();
-        } else if (result === "ate") {
-            updateScore();
-            pickLocation();
+    updateMini(elapsed);
+    updateBonus();
+    updateBombs();
+}
 
-            if (!food) {
-                die();
-            }
+function movePlayer() {
+    var result = s.update(food);
+
+    if (result === "dead") {
+        die("crash");
+        return;
+    }
+
+    var head = s.head();
+
+    if (bombAt(head.x, head.y)) {
+        Effects.burst(head.x, head.y, 90);
+        die("bomb");
+        return;
+    }
+
+    if (mini && mini.occupies(head.x, head.y)) {
+        catchMini();
+    }
+
+    if (result === "ate") {
+        eatFood();
+    }
+}
+
+function eatFood() {
+    foodsEaten++;
+
+    var points = 1;
+    if (bonusActive()) {
+        points = BONUS_POINTS;
+        Effects.burst(food.x, food.y, 18);
+        Effects.float(food.x, food.y, "+" + points, COLORS.gold);
+        Sound.play("bonusEat");
+    } else {
+        Sound.play("eat");
+    }
+
+    var before = s.count;
+    s.count += points;
+    updateScore();
+    checkMilestones(before, s.count);
+
+    pickLocation();
+    if (!food) {
+        die("full");
+    }
+}
+
+function checkMilestones(before, after) {
+    function reached(target) {
+        return before < target && after >= target;
+    }
+
+    var head = s.head();
+
+    if (reached(SIX_SEVEN)) {
+        sixSevenUntil = playTime + 2500;
+        Effects.float(10, 9, "6 7", COLORS.gold, true);
+        Sound.play("sixSeven");
+    }
+
+    if (reached(INFINITY_AT)) {
+        infinity = true;
+        s.wrap = true;
+        setInfinityLook(true);
+        Effects.float(10, 9, "∞", COLORS.purple, true);
+        Effects.float(10, 11, "walls are open", COLORS.purple);
+        Sound.play("infinity");
+    }
+
+    if (reached(BOMBS_AT)) {
+        nextBombAt = playTime + 1500;
+        Effects.float(head.x, head.y, "bombs!", COLORS.snake);
+    }
+
+    if (after >= nextMiniAt) {
+        nextMiniAt = (Math.floor(after / MINI_EVERY) + 1) * MINI_EVERY;
+
+        if (!mini && !bonusActive()) {
+            spawnMini();
         }
     }
 }
 
-function drawGrid() {
-    noStroke();
+// ---------- mini snake + bonus mode ----------
 
-    for (var x = 0; x < COLS; x++) {
-        for (var y = 0; y < ROWS; y++) {
-            if ((x + y) % 2 === 0) {
-                fill(COLORS.light);
-            } else {
-                fill(COLORS.dark);
-            }
+function spawnMini() {
+    var cells = freeCells(7);
+    if (cells.length === 0) {
+        return;
+    }
 
-            rect(x * scl, y * scl, scl, scl);
+    var cell = random(cells);
+
+    mini = new MiniSnake(cell.x, cell.y, COLS, ROWS);
+    miniEndsAt = playTime + MINI_LIFETIME;
+    miniTimer = 0;
+
+    Effects.float(cell.x, cell.y, "catch it!", COLORS.gold);
+    Sound.play("spawn");
+}
+
+function updateMini(elapsed) {
+    if (!mini) {
+        return;
+    }
+
+    if (playTime >= miniEndsAt) {
+        var head = mini.head();
+        Effects.float(head.x, head.y, "it got away", COLORS.grey);
+        Sound.play("escape");
+        mini = null;
+        return;
+    }
+
+    miniTimer += elapsed;
+
+    while (miniTimer >= MINI_STEP_MS) {
+        miniTimer -= MINI_STEP_MS;
+
+        mini.move(function (x, y) {
+            return s.occupies(x, y) || isFood(x, y) || bombAt(x, y);
+        }, s.head());
+    }
+}
+
+function catchMini() {
+    var head = mini.head();
+
+    Effects.burst(head.x, head.y, 120);
+    Effects.float(head.x, head.y, "BONUS!", COLORS.gold, true);
+    Sound.play("caught");
+
+    mini = null;
+    s.growth += 2;
+    bonusEndsAt = playTime + BONUS_TIME;
+
+    setBonusLook(true);
+    Sound.startMusic();
+
+    ui.board.classList.remove("pop");
+    void ui.board.offsetWidth;
+    ui.board.classList.add("pop");
+}
+
+function bonusActive() {
+    return bonusEndsAt > playTime;
+}
+
+function updateBonus() {
+    if (bonusEndsAt === 0) {
+        return;
+    }
+
+    if (!bonusActive()) {
+        bonusEndsAt = 0;
+        setBonusLook(false);
+        Sound.stopMusic();
+        Sound.play("bonusOver");
+        return;
+    }
+
+    Sound.setHurry(bonusEndsAt - playTime < 3000);
+}
+
+function updateBonusBar() {
+    if (bonusEndsAt === 0) {
+        return;
+    }
+
+    var left = Math.max(0, bonusEndsAt - playTime) / BONUS_TIME;
+    ui.bonusBar.style.width = (left * 100) + "%";
+}
+
+function setBonusLook(on) {
+    document.body.classList.toggle("bonus", on);
+    document.getElementById("badge-bonus").hidden = !on;
+}
+
+function setInfinityLook(on) {
+    document.body.classList.toggle("infinity", on);
+    document.getElementById("badge-infinity").hidden = !on;
+}
+
+// ---------- bombs ----------
+
+function maxBombs() {
+    return Math.min(4, 1 + Math.floor((s.count - BOMBS_AT) / 20));
+}
+
+function updateBombs() {
+    if (s.count < BOMBS_AT) {
+        return;
+    }
+
+    for (var i = bombs.length - 1; i >= 0; i--) {
+        if (playTime >= bombs[i].endsAt) {
+            bombs.splice(i, 1);
         }
     }
+
+    if (playTime < nextBombAt || bombs.length >= maxBombs()) {
+        return;
+    }
+
+    var cells = freeCells(5);
+    if (cells.length > 0) {
+        var cell = random(cells);
+
+        bombs.push({
+            x: cell.x,
+            y: cell.y,
+            bornAt: playTime,
+            endsAt: playTime + BOMB_LIFETIME
+        });
+    }
+
+    nextBombAt = playTime + random(2500, 5000);
+}
+
+// ---------- drawing ----------
+
+// The checkerboard never changes, so draw it once and reuse it every frame.
+function drawGrid() {
+    if (!gridImage) {
+        gridImage = createGraphics(width, height);
+        gridImage.noStroke();
+
+        for (var x = 0; x < COLS; x++) {
+            for (var y = 0; y < ROWS; y++) {
+                if ((x + y) % 2 === 0) {
+                    gridImage.fill(COLORS.light);
+                } else {
+                    gridImage.fill(COLORS.dark);
+                }
+
+                gridImage.rect(x * scl, y * scl, scl, scl);
+            }
+        }
+    }
+
+    image(gridImage, 0, 0);
+    noStroke();
 }
 
 function drawFood() {
@@ -265,50 +593,188 @@ function drawFood() {
     ellipse(food.x * scl + scl / 2, food.y * scl + scl / 2, size, size);
 }
 
-function drawSnake() {
-    var body = s.body;
-    var pad = Math.max(1, Math.round(scl * 0.08));
-    var size = scl - pad * 2;
-    var radius = scl * 0.28;
+// Things that are about to disappear blink for their last couple of seconds.
+function blinkedOut(timeLeft, warning) {
+    return timeLeft < warning && Math.floor(timeLeft / 150) % 2 === 0;
+}
 
-    fill(COLORS.snake);
+function drawBombs() {
+    for (var i = 0; i < bombs.length; i++) {
+        var bomb = bombs[i];
 
-    for (var i = 0; i < body.length; i++) {
-        var cell = body[i];
-        rect(cell.x * scl + pad, cell.y * scl + pad, size, size, radius);
-
-        if (i === body.length - 1) {
+        if (blinkedOut(bomb.endsAt - playTime, 1500)) {
             continue;
         }
 
-        // Fill the gap between this segment and the next one so the body is one piece.
-        var next = body[i + 1];
-        var x = Math.min(cell.x, next.x) * scl + pad;
-        var y = Math.min(cell.y, next.y) * scl + pad;
-        var w = size;
-        var h = size;
+        var grow = Math.min(1, (playTime - bomb.bornAt) / 250);
+        var centerX = bomb.x * scl + scl / 2;
+        var centerY = bomb.y * scl + scl / 2;
+        var size = scl * 0.72 * grow;
+        var pulse = 0.5 + 0.5 * Math.sin(millis() / 120);
 
-        if (cell.x !== next.x) {
-            w += scl;
-        } else {
-            h += scl;
-        }
+        fill(240, 66, 58, 40 + pulse * 50);
+        ellipse(centerX, centerY, size * 1.45, size * 1.45);
 
-        rect(x, y, w, h);
+        fill(12);
+        ellipse(centerX, centerY, size, size);
+
+        fill(255, 255, 255, 90);
+        ellipse(centerX - size * 0.18, centerY - size * 0.18, size * 0.22, size * 0.22);
+
+        // the fuse spark
+        fill(255, 150 + pulse * 100, 40);
+        ellipse(centerX + size * 0.32, centerY - size * 0.38, scl * 0.18 * grow, scl * 0.18 * grow);
     }
-
-    drawHead(pad, size, radius);
 }
 
-function drawHead(pad, size, radius) {
+function drawMini() {
+    if (!mini || blinkedOut(miniEndsAt - playTime, 2000)) {
+        return;
+    }
+
+    var body = mini.body;
+    var pad = Math.max(2, Math.round(scl * 0.22));
+
+    fill(COLORS.gold);
+
+    for (var i = 0; i < body.length; i++) {
+        drawSegment(body, i, pad, scl * 0.2, 0);
+    }
+
+    var head = mini.head();
+    var eye = Math.max(2, scl * 0.1);
+
+    fill(COLORS.eye);
+    ellipse(head.x * scl + scl * 0.4, head.y * scl + scl * 0.45, eye, eye);
+    ellipse(head.x * scl + scl * 0.6, head.y * scl + scl * 0.45, eye, eye);
+}
+
+function isNeighbour(cell, other) {
+    if (!other) {
+        return false;
+    }
+
+    // Stacked segments, or ones wrapped around the edge, don't count as touching.
+    return Math.abs(cell.x - other.x) + Math.abs(cell.y - other.y) === 1;
+}
+
+// A segment reaches right up to any neighbour it joins, so a body reads as one
+// piece, and only rounds the corners where nothing joins on either side.
+function drawSegment(body, index, pad, radius, offset) {
+    var cell = body[index];
+    var up = false;
+    var down = false;
+    var left = false;
+    var right = false;
+
+    var neighbours = [body[index - 1], body[index + 1]];
+
+    for (var i = 0; i < neighbours.length; i++) {
+        var other = neighbours[i];
+
+        if (!isNeighbour(cell, other)) {
+            continue;
+        }
+
+        if (other.y < cell.y) {
+            up = true;
+        } else if (other.y > cell.y) {
+            down = true;
+        } else if (other.x < cell.x) {
+            left = true;
+        } else {
+            right = true;
+        }
+    }
+
+    var x = cell.x * scl + pad;
+    var y = cell.y * scl + pad + offset;
+    var size = scl - pad * 2;
+
+    var topLeft = !up && !left ? radius : 0;
+    var topRight = !up && !right ? radius : 0;
+    var bottomRight = !down && !right ? radius : 0;
+    var bottomLeft = !down && !left ? radius : 0;
+
+    rect(x, y, size, size, topLeft, topRight, bottomRight, bottomLeft);
+
+    // Close the gap towards each neighbour.
+    if (up) {
+        rect(x, y - pad, size, pad);
+    }
+
+    if (down) {
+        rect(x, y + size, size, pad);
+    }
+
+    if (left) {
+        rect(x - pad, y, pad, size);
+    }
+
+    if (right) {
+        rect(x + size, y, pad, size);
+    }
+}
+
+// At 67 the body does the "6 7" hands: every other segment bobs up while the rest go down.
+function wiggleOffset(index) {
+    if (playTime >= sixSevenUntil) {
+        return 0;
+    }
+
+    var direction = 1;
+    if (index % 2 === 1) {
+        direction = -1;
+    }
+
+    return Math.sin(millis() / 140) * scl * 0.15 * direction;
+}
+
+function segmentColor(index, isHead) {
+    if (bonusActive()) {
+        colorMode(HSB, 360, 100, 100);
+        var hue = (millis() * 0.25 + (s.body.length - index) * 22) % 360;
+        var rainbow = color(hue, 75, 100);
+        colorMode(RGB, 255);
+
+        return rainbow;
+    }
+
+    if (isHead) {
+        return COLORS.head;
+    }
+
+    // Stripes are counted from the head, so they slide along the board as you move.
+    var fromHead = s.body.length - 1 - index;
+
+    if (fromHead % 2 === 0) {
+        return COLORS.snake;
+    }
+
+    return COLORS.stripe;
+}
+
+function drawSnake() {
+    var body = s.body;
+    var pad = Math.max(1, Math.round(scl * 0.08));
+    var radius = scl * 0.28;
+
+    for (var i = 0; i < body.length; i++) {
+        var isHead = i === body.length - 1;
+
+        fill(segmentColor(i, isHead));
+        drawSegment(body, i, pad, radius, wiggleOffset(i));
+    }
+
+    drawEyes(wiggleOffset(body.length - 1));
+}
+
+function drawEyes(offset) {
     var head = s.head();
     var dir = s.direction;
 
-    fill(COLORS.head);
-    rect(head.x * scl + pad, head.y * scl + pad, size, size, radius);
-
     var centerX = head.x * scl + scl / 2;
-    var centerY = head.y * scl + scl / 2;
+    var centerY = head.y * scl + scl / 2 + offset;
     var forward = scl * 0.14;
     var spread = scl * 0.2;
     var eyeSize = Math.max(2, scl * 0.16);
@@ -321,8 +787,27 @@ function drawHead(pad, size, radius) {
     ellipse(eyeX + dir.y * spread, eyeY - dir.x * spread, eyeSize, eyeSize);
 }
 
+// ---------- input ----------
+
 function isTyping(target) {
     return target.tagName === "INPUT" || target.tagName === "TEXTAREA";
+}
+
+function toggleSound() {
+    Sound.setMuted(!Sound.isMuted());
+    updateSoundButton();
+}
+
+function updateSoundButton() {
+    var muted = Sound.isMuted();
+
+    ui.sound.classList.toggle("is-muted", muted);
+
+    if (muted) {
+        ui.sound.setAttribute("aria-label", "Turn sound on");
+    } else {
+        ui.sound.setAttribute("aria-label", "Turn sound off");
+    }
 }
 
 function bindKeys() {
@@ -353,6 +838,11 @@ function bindKeys() {
             return;
         }
 
+        if (key === "m") {
+            toggleSound();
+            return;
+        }
+
         if (key === " " || key === "p" || key === "Escape") {
             e.preventDefault();
 
@@ -373,11 +863,15 @@ function bindKeys() {
 }
 
 function bindButtons() {
+    // Blur after clicking, otherwise the next Space press would click the button again.
     ui.pause.addEventListener("click", function () {
         togglePause();
-
-        // Otherwise the next Space press would click the button again.
         ui.pause.blur();
+    });
+
+    ui.sound.addEventListener("click", function () {
+        toggleSound();
+        ui.sound.blur();
     });
 
     document.getElementById("play-again").addEventListener("click", startGame);

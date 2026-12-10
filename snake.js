@@ -15,6 +15,8 @@ function Snake(cols, rows) {
         this.direction = { x: 1, y: 0 };
         this.turns = [];
         this.count = 0;
+        this.growth = 0;
+        this.wrap = false;
     };
 
     this.head = function () {
@@ -78,20 +80,33 @@ function Snake(cols, rows) {
             y: head.y + this.direction.y
         };
 
-        var ate = food && next.x === food.x && next.y === food.y;
+        // In infinity mode, going off one edge brings you back on the other.
+        if (this.wrap) {
+            next.x = (next.x + this.cols) % this.cols;
+            next.y = (next.y + this.rows) % this.rows;
+        }
 
-        if (this.hitsWall(next) || this.hitsSelf(next, ate)) {
+        var ate = food && next.x === food.x && next.y === food.y;
+        if (ate) {
+            this.growth++;
+        }
+
+        if (this.hitsWall(next) || this.hitsSelf(next, this.growth > 0)) {
             return "dead";
         }
 
         this.body.push(next);
 
+        if (this.growth > 0) {
+            this.growth--;
+        } else {
+            this.body.shift();
+        }
+
         if (ate) {
-            this.count++;
             return "ate";
         }
 
-        this.body.shift();
         return "moved";
     };
 
