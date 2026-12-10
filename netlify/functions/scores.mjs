@@ -4,7 +4,7 @@ const SCORES_KEY = "top";
 const BOARD_SIZE = 10;
 const MAX_NAME_LENGTH = 12;
 const MAX_BODY_BYTES = 500;
-const SECONDS_BETWEEN_SAVES = 10;
+const SECONDS_BETWEEN_SAVES = 5;
 
 // A full 21x21 board minus the 3 cells the snake starts with.
 const MAX_SCORE = 21 * 21 - 3;

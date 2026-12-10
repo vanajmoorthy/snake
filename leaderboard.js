@@ -58,7 +58,9 @@ var Leaderboard = (function () {
     function request(options) {
         return fetch(API, options).then(function (res) {
             if (!res.ok) {
-                throw new Error("Request failed: " + res.status);
+                var error = new Error("Request failed: " + res.status);
+                error.status = res.status;
+                throw error;
             }
 
             return res.json();
@@ -147,9 +149,14 @@ var Leaderboard = (function () {
             body: JSON.stringify({ name: name, score: pendingScore })
         })
             .then(onSaved)
-            .catch(function () {
+            .catch(function (error) {
                 setFormEnabled(true);
-                result.textContent = "Couldn't save that. Try again in a few seconds.";
+
+                if (error.status === 429) {
+                    result.textContent = "Someone on your network just saved. Try again in a few seconds.";
+                } else {
+                    result.textContent = "Couldn't save that. Try again?";
+                }
             });
     });
 
