@@ -1,14 +1,276 @@
+:root {
+  --bg: #161616;
+  --panel: #1f1f1f;
+  --line: #2c2c2c;
+  --text: #ededed;
+  --muted: #8a8a8a;
+  --blue: rgb(29, 167, 234);
+  --red: rgb(240, 66, 58);
+  --board: 630px; /* set from JS to a whole number of cells */
+  --pad: 24px;
+  font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  color-scheme: dark;
+}
+
+* { box-sizing: border-box; }
+
 html, body {
-    height: 100%;
-  }
-  
-  body {
+  height: 100%;
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+}
+
+/* Lock the page in place on phones: no scrolling, no rubber-banding, no pull-to-refresh. */
+body {
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+  overscroll-behavior: none;
+  touch-action: none;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+[hidden] { display: none !important; }
+
+.app {
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 24px;
+  padding: max(var(--pad), env(safe-area-inset-top)) var(--pad) max(var(--pad), env(safe-area-inset-bottom));
+}
+
+@media (max-width: 499px) {
+  :root { --pad: 12px; }
+}
+
+/* ---------- HUD ---------- */
+
+.hud {
+  width: var(--board);
+  height: 52px;
+  display: flex;
+  align-items: center;
+  gap: 20px;
+}
+
+.legend {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 20px;
+  font-variant-numeric: tabular-nums;
+}
+
+.legend.best { color: var(--muted); font-size: 16px; }
+.legend svg { width: 18px; height: 18px; }
+
+.dot {
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: var(--blue);
+  flex: none;
+}
+
+.actions { margin-left: auto; display: flex; gap: 4px; }
+
+svg {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+svg .fill { fill: currentColor; stroke: none; }
+
+button {
+  font: inherit;
+  color: inherit;
+  touch-action: manipulation;
+  cursor: pointer;
+}
+
+.icon-btn {
+  width: 40px;
+  height: 40px;
+  display: grid;
+  place-items: center;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--text);
+}
+.icon-btn svg { width: 22px; height: 22px; }
+.icon-btn:hover:not(:disabled) { background: var(--line); }
+.icon-btn:disabled { opacity: 0.3; cursor: default; }
+.icon-btn:focus-visible, .primary:focus-visible, input:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
+
+#pause-btn .i-play { display: none; }
+#pause-btn.is-paused .i-play { display: block; }
+#pause-btn.is-paused .i-pause { display: none; }
+
+/* ---------- board ---------- */
+
+.board {
+  position: relative;
+  width: var(--board);
+  height: var(--board);
+  border-radius: 6px;
+  overflow: hidden;
+}
+
+.board canvas { display: block; }
+
+.overlay {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: 16px;
+  background: rgba(22, 22, 22, 0.55);
+  text-align: center;
+}
+
+body[data-state="ready"] .overlay,
+body[data-state="paused"] .overlay { cursor: pointer; }
+
+.card {
+  max-width: 340px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+  line-height: 1.4;
+}
+.card p { margin: 0; }
+
+.big { font-size: 28px; letter-spacing: 0.04em; }
+.hint { color: var(--muted); font-size: 14px; }
+.hint:empty { display: none; }
+
+#die-title { font-size: 18px; }
+
+.final {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 36px;
+  font-variant-numeric: tabular-nums;
+}
+.final .dot { width: 20px; height: 20px; }
+
+.only-touch { display: none; }
+@media (pointer: coarse) {
+  .only-touch { display: inline; }
+  .only-mouse { display: none; }
+}
+
+/* ---------- forms ---------- */
+
+.name-form {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  font-size: 14px;
+  width: 100%;
+}
+.name-form .row { display: flex; gap: 8px; }
+
+input {
+  flex: 1;
+  min-width: 0;
+  font: inherit;
+  font-size: 16px; /* 16px stops iOS zooming in on focus */
+  padding: 9px 12px;
+  border-radius: 8px;
+  border: 1px solid #3a3a3a;
+  background: var(--bg);
+  color: var(--text);
+  -webkit-user-select: text;
+  user-select: text;
+}
+
+.name-form button, .primary {
+  border: 0;
+  border-radius: 8px;
+  padding: 10px 16px;
+  font-size: 15px;
+}
+.name-form button { background: var(--blue); color: #08131a; }
+.name-form button:disabled { opacity: 0.5; }
+.primary { background: var(--text); color: var(--bg); }
+
+/* ---------- high scores ---------- */
+
+.scores {
+  width: 236px;
+  height: var(--board);
+  display: flex;
+  flex-direction: column;
+  margin-top: 52px; /* line up with the board, not the HUD */
+}
+
+.scores-head { display: flex; align-items: center; justify-content: space-between; }
+.scores h2 { font-size: 13px; font-weight: normal; text-transform: uppercase; letter-spacing: 0.12em; color: var(--muted); margin: 0; }
+#scores-close { display: none; }
+
+.scores ol {
+  list-style: none;
+  margin: 10px 0 0;
+  padding: 0;
+  overflow-y: auto;
+  touch-action: pan-y;
+}
+
+.scores li {
+  display: flex;
+  gap: 12px;
+  padding: 9px 2px;
+  border-bottom: 1px solid var(--line);
+  font-variant-numeric: tabular-nums;
+}
+.scores li:first-child .pts { color: var(--blue); }
+.scores li.mine .name { color: var(--red); }
+.scores .rank { color: var(--muted); width: 2ch; text-align: right; }
+.scores .name { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.scores .hint { margin: 12px 0 0; }
+
+/* Narrow / portrait: high scores sit behind a button and open as a sheet over the board. */
+@media not all and (min-aspect-ratio: 5/4) and (min-width: 640px) {
+  .app { flex-direction: column; gap: 0; }
+
+  .scores {
+    position: fixed;
+    left: 50%;
+    top: 50%;
+    transform: translate(-50%, -50%);
+    width: min(340px, calc(100vw - 32px));
+    height: auto;
+    max-height: min(520px, calc(100% - 32px));
     margin: 0;
-    display: flex;
-  
-    /* This centers our sketch horizontally. */
-    justify-content: center;
-  
-    /* This centers our sketch vertically. */
-    align-items: center;
+    padding: 16px 18px 18px;
+    background: var(--panel);
+    border-radius: 14px;
+    box-shadow: 0 20px 60px rgba(0, 0, 0, 0.6);
+    z-index: 10;
+    display: none;
   }
+  body.scores-open .scores { display: flex; }
+  body.scores-open .app::after {
+    content: "";
+    position: fixed;
+    inset: 0;
+    background: rgba(0, 0, 0, 0.5);
+    z-index: 5;
+  }
+  #scores-close { display: grid; }
+}
+
+@media (min-aspect-ratio: 5/4) and (min-width: 640px) {
+  #board-btn { display: none; }
+}

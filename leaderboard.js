@@ -1,0 +1,191 @@
+// Global high scores, saved by netlify/functions/scores.mjs.
+// If that isn't running, the game still works and the list just says it's offline.
+var Leaderboard = (function () {
+    var API = "/api/scores";
+    var SIZE = 10;
+
+    var scores = null;
+    var myId = localStorage.getItem("snake.lastId");
+    var pendingScore = 0;
+
+    var list = document.getElementById("score-list");
+    var status = document.getElementById("scores-status");
+    var openButton = document.getElementById("board-btn");
+    var closeButton = document.getElementById("scores-close");
+    var form = document.getElementById("name-form");
+    var nameInput = document.getElementById("name-input");
+    var saveButton = document.getElementById("name-save");
+    var result = document.getElementById("save-result");
+
+    nameInput.value = localStorage.getItem("snake.name") || "";
+
+    function makeCell(className, text) {
+        var span = document.createElement("span");
+        span.className = className;
+        span.textContent = text;
+        return span;
+    }
+
+    function render() {
+        list.textContent = "";
+
+        if (!scores) {
+            return;
+        }
+
+        if (scores.length === 0) {
+            status.textContent = "No scores yet. Be the first.";
+            return;
+        }
+
+        status.textContent = "";
+
+        for (var i = 0; i < scores.length; i++) {
+            var entry = scores[i];
+            var row = document.createElement("li");
+
+            if (entry.id === myId) {
+                row.className = "mine";
+            }
+
+            row.appendChild(makeCell("rank", i + 1));
+            row.appendChild(makeCell("name", entry.name));
+            row.appendChild(makeCell("pts", entry.score));
+            list.appendChild(row);
+        }
+    }
+
+    function request(options) {
+        return fetch(API, options).then(function (res) {
+            if (!res.ok) {
+                throw new Error("Request failed: " + res.status);
+            }
+
+            return res.json();
+        });
+    }
+
+    function load() {
+        if (!scores) {
+            status.textContent = "Loading…";
+        }
+
+        return request({ cache: "no-store" })
+            .then(function (data) {
+                scores = data.scores;
+                render();
+            })
+            .catch(function () {
+                scores = null;
+                render();
+                status.textContent = "High scores are offline right now.";
+            });
+    }
+
+    function qualifies(score) {
+        if (!scores || score < 1) {
+            return false;
+        }
+
+        if (scores.length < SIZE) {
+            return true;
+        }
+
+        return score > scores[scores.length - 1].score;
+    }
+
+    function setFormEnabled(enabled) {
+        nameInput.disabled = !enabled;
+        saveButton.disabled = !enabled;
+    }
+
+    function onGameOver(score) {
+        pendingScore = score;
+        result.textContent = "";
+        setFormEnabled(true);
+        form.hidden = !qualifies(score);
+
+        // Don't pop the keyboard up on phones, it covers the board.
+        var isTouch = window.matchMedia("(pointer: coarse)").matches;
+
+        if (!form.hidden && !isTouch) {
+            nameInput.focus();
+            nameInput.select();
+        }
+    }
+
+    function onSaved(data) {
+        scores = data.scores;
+
+        if (data.id) {
+            myId = data.id;
+            localStorage.setItem("snake.lastId", myId);
+        }
+
+        render();
+        form.hidden = true;
+
+        if (data.rank) {
+            result.textContent = "Saved. You're #" + data.rank + " in the world.";
+        } else {
+            result.textContent = "Saved, but someone just pushed you off the board.";
+        }
+    }
+
+    form.addEventListener("submit", function (e) {
+        e.preventDefault();
+
+        var name = nameInput.value.trim() || "anonymous";
+
+        localStorage.setItem("snake.name", nameInput.value.trim());
+        setFormEnabled(false);
+        result.textContent = "Saving…";
+
+        request({
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ name: name, score: pendingScore })
+        })
+            .then(onSaved)
+            .catch(function () {
+                setFormEnabled(true);
+                result.textContent = "Couldn't save that. Try again in a few seconds.";
+            });
+    });
+
+    // On narrow screens the list opens as a sheet over the board.
+    openButton.addEventListener("click", function () {
+        if (state === "playing") {
+            setState("paused");
+        }
+
+        document.body.classList.add("scores-open");
+        load();
+    });
+
+    function close() {
+        document.body.classList.remove("scores-open");
+    }
+
+    closeButton.addEventListener("click", close);
+
+    document.addEventListener("click", function (e) {
+        var outside = !e.target.closest(".scores, #board-btn");
+
+        if (outside && document.body.classList.contains("scores-open")) {
+            close();
+        }
+    });
+
+    window.addEventListener("keydown", function (e) {
+        if (e.key === "Escape") {
+            close();
+        }
+    });
+
+    load();
+
+    return {
+        onGameOver: onGameOver
+    };
+})();

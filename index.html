@@ -1,125 +1,100 @@
 <!DOCTYPE html>
-<html lang="">
+<html lang="en">
 
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <link rel="stylesheet" href="arbitrarystylesheet.css">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#161616">
   <title>Snake</title>
-  <style>
-    body {
-      padding: 0;
-      margin: 0;
-    }
-  </style>
-  <script src="p5.min.js"></script>
-  <script src="addons/p5.dom.min.js"></script>
-  <script src="addons/p5.sound.min.js"></script>
-  <script src="snake sketch.js"></script>
-  <script src="snake.js" type="text/javascript"></script>
+  <link rel="stylesheet" href="arbitrarystylesheet.css">
 
   <!-- Global site tag (gtag.js) - Google Analytics -->
-<script async src="https://www.googletagmanager.com/gtag/js?id=UA-142986613-1"></script>
-<script>
-  window.dataLayer = window.dataLayer || [];
-  function gtag(){dataLayer.push(arguments);}
-  gtag('js', new Date());
-
-  gtag('config', 'UA-142986613-1');
-</script>
-
+  <script async src="https://www.googletagmanager.com/gtag/js?id=UA-142986613-1"></script>
+  <script>
+    window.dataLayer = window.dataLayer || [];
+    function gtag(){dataLayer.push(arguments);}
+    gtag('js', new Date());
+    gtag('config', 'UA-142986613-1');
+  </script>
 </head>
 
-<!-- Tishya is gay -->
-<!-- <form onsubmit="setCookie(); return false">
-  Name:
-  <br>
-  <input type="text" id="name-tf">
-  <br>
-  <br>
-  <input type="submit" name="name-submit">
-  <br>
-</form>
+<body data-state="ready">
+  <main class="app">
+    <section class="game">
+      <header class="hud">
+        <div class="legend" title="Score">
+          <span class="dot" aria-hidden="true"></span>
+          <span id="score" aria-label="Score">0</span>
+        </div>
+        <div class="legend best" title="Your best">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 4h8v5a4 4 0 0 1-8 0V4ZM8 6H5v1a3 3 0 0 0 3 3M16 6h3v1a3 3 0 0 1-3 3M12 13v4M8 20h8M10 17h4"/></svg>
+          <span id="best" aria-label="Your best">0</span>
+        </div>
+        <div class="actions">
+          <button id="board-btn" class="icon-btn" aria-label="High scores">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 20V10m7 10V4m7 16v-7"/></svg>
+          </button>
+          <button id="pause-btn" class="icon-btn" aria-label="Pause" disabled>
+            <svg class="i-pause" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14M16 5v14"/></svg>
+            <svg class="i-play" viewBox="0 0 24 24" aria-hidden="true"><path class="fill" d="M8 5.5v13l10-6.5-10-6.5Z"/></svg>
+          </button>
+        </div>
+      </header>
 
-<form onsubmit="saveScore(); return false">
-  Save Highscore:
-  <br>
-  <input type="submit" name="highscore-submit">
-  <br>
-</form>
-<p id="leaderboard"></p>
+      <div class="board" id="board">
+        <div class="overlay" id="overlay">
+          <div class="card" data-panel="ready">
+            <p class="big">Snake</p>
+            <p class="hint">
+              <span class="only-mouse">Arrow keys or WASD to start. Space to pause.</span>
+              <span class="only-touch">Swipe to start.</span>
+            </p>
+          </div>
 
-<script>
-  // Check browser support
-  function setCookie() {
+          <div class="card" data-panel="paused" hidden>
+            <p class="big">Paused</p>
+            <p class="hint">
+              <span class="only-mouse">Space to resume.</span>
+              <span class="only-touch">Tap to resume.</span>
+            </p>
+          </div>
 
-    localStorage.setItem(document.getElementById("name-tf").value, document.getElementById("name-tf").value);
-    localStorage.getItem(document.getElementById("name-tf").value);
+          <div class="card" data-panel="dead" hidden>
+            <p id="die-title">I have diagnosed you with a big case of die.</p>
+            <p class="final">
+              <span class="dot" aria-hidden="true"></span>
+              <span id="final-score">0</span>
+            </p>
+            <form id="name-form" class="name-form" hidden autocomplete="off">
+              <label for="name-input">You made the high scores. Name?</label>
+              <div class="row">
+                <input id="name-input" maxlength="12" placeholder="anonymous" enterkeyhint="done" spellcheck="false">
+                <button id="name-save" type="submit">Save</button>
+              </div>
+            </form>
+            <p id="save-result" class="hint" aria-live="polite"></p>
+            <button id="play-again" class="primary">Play again</button>
+          </div>
+        </div>
+      </div>
+    </section>
 
-    console.log(localStorage.getItem(document.getElementById("name-tf").value));
-  }
+    <aside class="scores" id="scores" aria-label="High scores">
+      <div class="scores-head">
+        <h2>High scores</h2>
+        <button id="scores-close" class="icon-btn" aria-label="Close">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>
+        </button>
+      </div>
+      <ol id="score-list" class="scroll"></ol>
+      <p id="scores-status" class="hint"></p>
+    </aside>
+  </main>
 
-  function saveScore() {
-    document.getElementById("leaderboard").innerHTML = localStorage.getItem(document.getElementById("name-tf").value) + ": " + localStorage.getItem("highscore");
-  }
-</script> -->
-<!-- <button onclick="setCookie(name, 500, 300)">Click me</button> -->
-
-<!-- <script>
-    function setCookie(cname, cvalue, exdays) {
-        var d = new Date();
-        d.setTime(d.getTime() + (exdays * 24 * 60 * 60 * 1000));
-        var expires = "expires=" + d.toUTCString();
-        document.cookie = cname + "=" + cvalue + ";" + expires + ";path=/";
-        console.log(cname);
-    }
-
-    function getCookie(cname) {
-        var name = cname + "=";
-        var decodedCookie = decodeURIComponent(document.cookie);
-        var ca = decodedCookie.split(';');
-        for (var i = 0; i < ca.length; i++) {
-            var c = ca[i];
-            while (c.charAt(0) == ' ') {
-                c = c.substring(1);
-            }
-            if (c.indexOf(name) == 0) {
-                return c.substring(name.length, c.length);
-            }
-        }
-        return "";
-    }
-
-    console.log(getCookie(document.getElementById('name-tf').value));
-
-</script> -->
-
-</form>
+  <script src="p5.min.js"></script>
+  <script src="snake.js"></script>
+  <script src="snake sketch.js"></script>
+  <script src="leaderboard.js"></script>
 </body>
 
 </html>
-
-<!-- <!DOCTYPE html>
-<html>
-
-<body>
-
-    <h1>The onclick Event</h1>
-
-    <p>The onclick event is used to trigger a function when an element is clicked on.</p>
-
-    <p>Click the button to trigger a function that will output "Hello World" in a p element with id="demo".</p>
-
-    <button onclick="myFunction()">Click me</button>
-
-    <p id="demo"></p>
-
-    <script>
-        function myFunction() {
-            document.getElementById("demo").innerHTML = "Hello World";
-        }
-    </script>
-
-</body>
-
-</html> -->

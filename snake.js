@@ -1,79 +1,99 @@
-function Snake() {
-    this.x = 0;
-    this.y = 0;
-    this.xspeed = 1;
-    this.yspeed = 0;
-    this.justAte = false;
-    this.tail = [];
-    this.count = 0;
+// Positions are in grid cells, not pixels. The head is the last item in body.
+function Snake(cols, rows) {
+    this.cols = cols;
+    this.rows = rows;
 
-    this.eat = function (pos) {
-        var d = dist(this.x + 10, this.y + 10, pos.x + 10, pos.y + 10);
-        return d < 10;
-    }
+    this.reset = function () {
+        var y = floor(this.rows / 2);
 
-    this.dir = function (x, y) {
-        this.xspeed = x;
-        this.yspeed = y;
-    }
+        this.body = [
+            { x: 1, y: y },
+            { x: 2, y: y },
+            { x: 3, y: y }
+        ];
 
-    this.die = function () {
-        isDiagnosedWithDie = false;
-        this.x = 0;
-        this.y = 0;
+        this.direction = { x: 1, y: 0 };
+        this.turns = [];
         this.count = 0;
-        this.tail = [];
-        this.xspeed = 1;
-        this.yspeed = 0;
-        p = 0;
-        q = 0;
-    }
+    };
 
-    this.checkIfDead = function () {
-        if (this.x < 0 || this.x > width - scl || this.y < 0 || this.y > height - scl) {
-            this.performDeath();
+    this.head = function () {
+        return this.body[this.body.length - 1];
+    };
+
+    // Turns are queued and checked against the last queued one, so hitting
+    // two keys quickly can't turn you back into yourself.
+    this.dir = function (x, y) {
+        var last = this.direction;
+        if (this.turns.length > 0) {
+            last = this.turns[this.turns.length - 1];
+        }
+
+        var sameWay = x === last.x && y === last.y;
+        var backwards = x === -last.x && y === -last.y;
+
+        if (sameWay || backwards || this.turns.length >= 3) {
             return;
         }
-        for (var i = 0; i < this.tail.length - 1; i++) {
-            var pos = this.tail[i];
-            var d = dist(this.x, this.y, pos.x, pos.y);
-            if (d < 1) {
-                this.performDeath();
+
+        this.turns.push({ x: x, y: y });
+    };
+
+    this.occupies = function (x, y) {
+        for (var i = 0; i < this.body.length; i++) {
+            if (this.body[i].x === x && this.body[i].y === y) {
+                return true;
             }
         }
-    }
 
-    this.performDeath = function () {
-        isDiagnosedWithDie = true;
-        var snake = this;
-        setTimeout(function () {
-            snake.die();
-        }, 3500);
-    }
+        return false;
+    };
 
-    this.update = function (shouldAdd) {
+    this.hitsWall = function (cell) {
+        return cell.x < 0 || cell.y < 0 || cell.x >= this.cols || cell.y >= this.rows;
+    };
 
-        this.x += this.xspeed * scl;
-        this.y += this.yspeed * scl;
+    this.hitsSelf = function (cell, growing) {
+        // The tail moves out of the way this step unless we're growing.
+        var start = growing ? 0 : 1;
 
-        // this.x = constrain(this.x, 0, width - scl);
-        // this.y = constrain(this.y, 0, height - scl);
-
-        var head = createVector(this.x, this.y);
-
-        if (!shouldAdd) {
-            this.tail.shift();
+        for (var i = start; i < this.body.length; i++) {
+            if (this.body[i].x === cell.x && this.body[i].y === cell.y) {
+                return true;
+            }
         }
 
-        this.tail.push(head);
-    }
+        return false;
+    };
 
-    this.show = function () {
-        fill(255, 0, 0);
-        for (var i = 0; i < this.tail.length - 1; i++) {
-            rect(this.tail[i].x, this.tail[i].y, scl, scl);
+    // Moves one cell and returns "dead", "ate" or "moved".
+    this.update = function (food) {
+        if (this.turns.length > 0) {
+            this.direction = this.turns.shift();
         }
-        fill(255, 0, 0);
-        rect(this.x, this.y, scl, scl);
-    }
+
+        var head = this.head();
+        var next = {
+            x: head.x + this.direction.x,
+            y: head.y + this.direction.y
+        };
+
+        var ate = food && next.x === food.x && next.y === food.y;
+
+        if (this.hitsWall(next) || this.hitsSelf(next, ate)) {
+            return "dead";
+        }
+
+        this.body.push(next);
+
+        if (ate) {
+            this.count++;
+            return "ate";
+        }
+
+        this.body.shift();
+        return "moved";
+    };
+
+    this.reset();
 }
