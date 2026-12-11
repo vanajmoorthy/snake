@@ -4,7 +4,7 @@ var MAX_CELL = 34;
 var HUD_HEIGHT = 52;
 var SIDEBAR_WIDTH = 260;
 
-var START_SPEED = 6;
+var START_SPEED = 6.5;
 var MAX_SPEED = 9.5;
 var TOP_SPEED_AT = 100;
 
