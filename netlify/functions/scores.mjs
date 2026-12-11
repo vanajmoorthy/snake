@@ -65,7 +65,8 @@ function cleanName(raw) {
     name = name.replace(/(\p{M}{2})\p{M}+/gu, "$1");
     name = name.replace(/\s+/g, " ").trim();
 
-    return name.slice(0, MAX_NAME_LENGTH);
+    // This counts whole characters so an emoji doesn't get cut in half.
+    return Array.from(name).slice(0, MAX_NAME_LENGTH).join("");
 }
 
 function isInvisible(ch) {
