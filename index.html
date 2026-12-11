@@ -36,19 +36,22 @@
           <span id="best" aria-label="Your best">0</span>
         </div>
         <div class="actions">
-          <button id="ghost-btn" class="icon-btn" aria-label="Ghost: pass through yourself for a moment" title="Ghost" disabled>
+          <button id="ghost-btn" class="icon-btn has-key" aria-label="Ghost: pass through yourself for a moment" title="Ghost" disabled>
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 20v-9a7 7 0 0 1 14 0v9l-2.3-1.8-2.3 1.8-2.4-1.8-2.4 1.8-2.3-1.8Z"/><circle class="fill" cx="9.5" cy="11" r="1.2"/><circle class="fill" cx="14.5" cy="11" r="1.2"/></svg>
+            <kbd class="only-mouse">Space</kbd>
           </button>
-          <button id="sound-btn" class="icon-btn" aria-label="Turn sound off">
+          <button id="sound-btn" class="icon-btn has-key" aria-label="Turn sound off">
             <svg class="i-sound" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9H4Z"/><path d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/></svg>
             <svg class="i-muted" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9H4Z"/><path d="m17 9 5 6M22 9l-5 6"/></svg>
+            <kbd class="only-mouse">M</kbd>
           </button>
           <button id="board-btn" class="icon-btn" aria-label="High scores">
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 20V10m7 10V4m7 16v-7"/></svg>
           </button>
-          <button id="pause-btn" class="icon-btn" aria-label="Pause" disabled>
+          <button id="pause-btn" class="icon-btn has-key" aria-label="Pause" disabled>
             <svg class="i-pause" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14M16 5v14"/></svg>
             <svg class="i-play" viewBox="0 0 24 24" aria-hidden="true"><path class="fill" d="M8 5.5v13l10-6.5-10-6.5Z"/></svg>
+            <kbd class="only-mouse">Esc</kbd>
           </button>
         </div>
       </header>
@@ -59,11 +62,11 @@
           <div class="card" data-panel="ready">
             <p class="big">Snake</p>
             <p class="hint">
-              <span class="only-mouse">Arrow keys or WASD to start. Esc to pause, M to mute.</span>
+              <span class="only-mouse">Arrow keys or <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> to start.</span>
               <span class="only-touch">Swipe to start.</span>
             </p>
             <p class="hint">
-              <span class="only-mouse">Catch the gold snake to earn a ghost, then press Space to pass through yourself for a moment.</span>
+              <span class="only-mouse">Catch the gold snake to earn a ghost, then press <kbd>Space</kbd> to pass through yourself for a moment.</span>
               <span class="only-touch">Catch the gold snake to earn a ghost, then tap the ghost button to pass through yourself for a moment.</span>
             </p>
           </div>
@@ -71,7 +74,7 @@
           <div class="card" data-panel="paused" hidden>
             <p class="big">Paused</p>
             <p class="hint">
-              <span class="only-mouse">Esc to resume.</span>
+              <span class="only-mouse"><kbd>Esc</kbd> to resume.</span>
               <span class="only-touch">Tap to resume.</span>
             </p>
           </div>

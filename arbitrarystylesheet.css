@@ -366,6 +366,37 @@ body.infinity .board {
   font-size: 12px;
 }
 
+/* keys */
+
+kbd {
+  display: inline-block;
+  min-width: 20px;
+  padding: 0 5px;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 11px;
+  line-height: 17px;
+  text-align: center;
+  color: var(--muted);
+  background: linear-gradient(#303030, #242424);
+  border: 1px solid #3a3a3a;
+  border-bottom-width: 2px;
+  border-radius: 5px;
+  box-shadow: 0 1px 0 #111, inset 0 1px 0 rgba(255, 255, 255, 0.06);
+}
+
+.hint kbd { margin: 0 1px; }
+
+.icon-btn.has-key {
+  width: auto;
+  padding: 0 8px;
+  grid-auto-flow: column;
+  gap: 7px;
+}
+
+@media (pointer: coarse) {
+  .icon-btn.has-key { width: 40px; padding: 0; }
+}
+
 /* ghost */
 
 :root { --ghost: rgb(150, 220, 255); }
