@@ -17,7 +17,6 @@ function Snake(cols, rows) {
         this.count = 0;
         this.growth = 0;
         this.wrap = false;
-        this.ghost = false;
 
         this.turned = false;
 
@@ -92,8 +91,9 @@ function Snake(cols, rows) {
         return false;
     };
 
-    // This moves one cell and will return "dead" or "ate" or "moved".
-    this.update = function (food) {
+    // This moves one cell and will return "dead" or "ate" or "moved". In ghost
+    // mode the snake can pass through itself.
+    this.update = function (food, ghost) {
         this.takeTurn();
         this.turned = false;
 
@@ -120,8 +120,7 @@ function Snake(cols, rows) {
         var tail = this.body[0];
         var growing = this.growth > 0 && !(next.x === tail.x && next.y === tail.y && !ate);
 
-        // In ghost mode the snake can pass through itself.
-        var hitSelf = !this.ghost && this.hitsSelf(next, growing);
+        var hitSelf = !ghost && this.hitsSelf(next, growing);
 
         if (this.hitsWall(next) || hitSelf) {
             this.crashed = true;

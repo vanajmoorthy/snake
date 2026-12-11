@@ -59,7 +59,6 @@ var miniEndsAt = 0;
 var miniTimer = 0;
 var bonusEndsAt = 0;
 var bonusSpan = BONUS_TIME;
-var infinity = false;
 var bombs = [];
 var nextBombAt = 0;
 var sixSevenUntil = 0;
@@ -180,7 +179,6 @@ function newGame() {
     mini = null;
     eatenFood = null;
     bonusEndsAt = 0;
-    infinity = false;
     bombs = [];
     sixSevenUntil = 0;
     ghostReady = false;
@@ -420,8 +418,7 @@ function step() {
 
 function movePlayer() {
     eatenFood = null;
-    s.ghost = ghostActive();
-    var result = s.update(food);
+    var result = s.update(food, ghostActive());
 
     if (result === "dead") {
         die("crash");
@@ -486,7 +483,6 @@ function checkMilestones(before, after) {
     }
 
     if (reached(INFINITY_AT)) {
-        infinity = true;
         s.wrap = true;
         setInfinityLook(true);
         Effects.float(10, 9, "∞", COLORS.purple, true);

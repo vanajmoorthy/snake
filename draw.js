@@ -206,7 +206,7 @@ function drawBlock(g, point, look, radius) {
 // round the board several times can sit whole boards away: every copy that
 // lands on the board gets drawn, corners included.
 function boardRect(g, x, y, w, h, radius) {
-    if (!infinity) {
+    if (!s.wrap) {
         g.rect(x, y, w, h, radius);
         return;
     }
@@ -275,7 +275,7 @@ function drawBody(g, body, prevTail, lead, ahead, look, colorOf, offsetOf) {
 
     var point = pointAt(path, head);
 
-    if (!infinity) {
+    if (!s.wrap) {
         return point;
     }
 
