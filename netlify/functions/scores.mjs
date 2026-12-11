@@ -1,5 +1,5 @@
 import { getStore } from "@netlify/blobs";
-import { createHmac, timingSafeEqual } from "node:crypto";
+import { createHash, createHmac, timingSafeEqual } from "node:crypto";
 import {
     RegExpMatcher,
     TextCensor,
@@ -131,11 +131,8 @@ function byScore(a, b) {
 }
 
 // Only a hash of the IP is stored. That's enough to rate limit saves.
-async function hashIp(ip) {
-    const bytes = new TextEncoder().encode("snake:" + ip);
-    const digest = await crypto.subtle.digest("SHA-256", bytes);
-
-    return Buffer.from(digest).toString("hex").slice(0, 32);
+function hashIp(ip) {
+    return createHash("sha256").update("snake:" + ip).digest("hex").slice(0, 32);
 }
 
 // If Netlify doesn't provide an IP, all those saves share one rate limit.
@@ -163,7 +160,7 @@ async function claimSave(store, gameId, ipKey) {
         recent.games[gameId] = now;
         recent.ips[ipKey] = now;
 
-        if (await writeRecent(store, current, recent)) {
+        if (await writeIfUnchanged(store, RECENT_KEY, current, recent)) {
             return "ok";
         }
     }
@@ -183,7 +180,7 @@ async function releaseSave(store, gameId, ipKey) {
         delete recent.games[gameId];
         delete recent.ips[ipKey];
 
-        if (await writeRecent(store, current, recent)) {
+        if (await writeIfUnchanged(store, RECENT_KEY, current, recent)) {
             return;
         }
     }
@@ -212,12 +209,14 @@ function keepNewer(times, maxAge, now) {
     return kept;
 }
 
-async function writeRecent(store, current, recent) {
+// Two requests at once could overwrite each other, so this only writes if the
+// blob hasn't changed since it was read. Callers retry when it returns false.
+async function writeIfUnchanged(store, key, current, data) {
     let result;
     if (current) {
-        result = await store.setJSON(RECENT_KEY, recent, { onlyIfMatch: current.etag });
+        result = await store.setJSON(key, data, { onlyIfMatch: current.etag });
     } else {
-        result = await store.setJSON(RECENT_KEY, recent, { onlyIfNew: true });
+        result = await store.setJSON(key, data, { onlyIfNew: true });
     }
 
     return result.modified;
@@ -285,8 +284,7 @@ async function deleteScore(store, id) {
             return false;
         }
 
-        const result = await store.setJSON(SCORES_KEY, scores, { onlyIfMatch: current.etag });
-        if (result.modified) {
+        if (await writeIfUnchanged(store, SCORES_KEY, current, scores)) {
             return true;
         }
     }
@@ -315,8 +313,6 @@ async function readBody(req) {
 }
 
 async function saveScore(store, entry) {
-    // Two people saving at once could overwrite each other so this only writes
-    // if the blob hasn't changed since we read it and retries if it has.
     for (let attempt = 0; attempt < 5; attempt++) {
         const current = await store.getWithMetadata(SCORES_KEY, { type: "json" });
 
@@ -327,14 +323,7 @@ async function saveScore(store, entry) {
 
         scores = scores.concat([entry]).sort(byScore).slice(0, KEPT_SIZE);
 
-        let result;
-        if (current) {
-            result = await store.setJSON(SCORES_KEY, scores, { onlyIfMatch: current.etag });
-        } else {
-            result = await store.setJSON(SCORES_KEY, scores, { onlyIfNew: true });
-        }
-
-        if (result.modified) {
+        if (await writeIfUnchanged(store, SCORES_KEY, current, scores)) {
             return scores;
         }
     }
@@ -411,7 +400,7 @@ export default async function handler(req, context) {
     }
 
     // Each game can only get saved once and each IP can only save every few seconds.
-    const ipKey = await hashIp(clientIp(context));
+    const ipKey = hashIp(clientIp(context));
     const claim = await claimSave(store, game.game, ipKey);
 
     if (claim === "used") {
