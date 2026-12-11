@@ -1,7 +1,7 @@
-// Global high scores, saved by netlify/functions/scores.mjs.
-// If that isn't running, the game still works and the list just says it's offline.
+// This shows the global high scores that get saved by netlify/functions/scores.mjs.
+// If that isn't running the game still works and the list says it's offline.
 var Leaderboard = (function () {
-    // Relative, so it also works when the game is served under vanaj.io/snake.
+    // This is relative so it will also work when the game gets served under vanaj.io/snake.
     var API = "api/scores";
     var SIZE = 10;
 
@@ -104,8 +104,8 @@ var Leaderboard = (function () {
         saveButton.disabled = !enabled;
     }
 
-    // The server hands out a signed token when a game starts and wants it back
-    // with the score, so a score can't be saved without having played.
+    // The server sends a signed token when a game starts and needs to receive it
+    // back when the score is sent. So a score can't be saved unless you've played.
     function onGameStart() {
         gameToken = null;
 
@@ -126,7 +126,7 @@ var Leaderboard = (function () {
         setFormEnabled(true);
         form.hidden = !qualifies(score);
 
-        // Don't pop the keyboard up on phones, it covers the board.
+        // Prevent the keyboard from popping up on phones, it covers the board.
         var isTouch = window.matchMedia("(pointer: coarse)").matches;
 
         if (!form.hidden && !isTouch) {
@@ -182,7 +182,7 @@ var Leaderboard = (function () {
             });
     });
 
-    // On narrow screens the list opens as a sheet over the board.
+    // Open the list as a sheet over the board on narrow screens.
     openButton.addEventListener("click", function () {
         if (state === "playing") {
             setState("paused");

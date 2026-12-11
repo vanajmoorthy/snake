@@ -1,4 +1,4 @@
-// All the sounds are made on the fly with Web Audio, so there are no files to load.
+// All sounds are generated with Web Audio so there are no audio files to load.
 var Sound = (function () {
     var VOLUME = 0.3;
 
@@ -59,7 +59,7 @@ var Sound = (function () {
         return 440 * Math.pow(2, (note - 69) / 12);
     }
 
-    // One note: a quick attack, then a fade out. slideTo bends the pitch.
+    // This plays one note with a quick attack and then a fade out. slideTo will bend the pitch.
     function tone(freq, start, duration, type, volume, slideTo) {
         var osc = ctx.createOscillator();
         var gain = ctx.createGain();
@@ -156,7 +156,7 @@ var Sound = (function () {
         }
     };
 
-    // The bonus tune: C, Am, F, G, eight notes a bar, looping.
+    // The bonus tune will loop C Am F G with eight notes a bar.
     var LEAD = [
         72, 76, 79, 76, 84, 79, 76, 79,
         81, 76, 72, 76, 81, 84, 81, 76,
@@ -188,7 +188,7 @@ var Sound = (function () {
         return length;
     }
 
-    // Schedule a little ahead of time so the beat stays steady even if a frame is slow.
+    // This schedules notes a little ahead so the beat will stay steady even if a frame is slow.
     function scheduler() {
         while (music.nextNoteTime < ctx.currentTime + 0.12) {
             var length = scheduleNote(music.position, music.nextNoteTime);

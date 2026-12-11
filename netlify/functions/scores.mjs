@@ -15,14 +15,14 @@ const MAX_NAME_LENGTH = 12;
 const MAX_BODY_BYTES = 1000;
 const SECONDS_BETWEEN_SAVES = 5;
 
-// Every save needs a token from /api/scores/start, signed with SCORE_SECRET.
-// A token works once, and only if the game lasted long enough for the score.
-// Real games take over 1000ms a point, so this only slows down made-up ones.
+// Every save needs a token from /api/scores/start signed with SCORE_SECRET.
+// A token will only work once and only if the game lasted long enough for the
+// score. Real games take over 1000ms a point so this only slows down fake scores.
 const MIN_MS_PER_POINT = 300;
 const MAX_GAME_HOURS = 6;
 
-// A full 21x21 board minus the 3 cells the snake starts with,
-// with every food eaten in bonus mode (worth 3).
+// This is a full 21x21 board minus the 3 cells the snake starts with
+// and every food eaten in bonus mode for 3 points each.
 const MAX_SCORE = (21 * 21 - 3) * 3;
 
 function reply(body, status) {
@@ -40,8 +40,8 @@ function cleanName(raw) {
         return "";
     }
 
-    // Drop control characters and invisible ones like zero-width spaces and
-    // right-to-left overrides, but keep the joiner inside emoji like 👨‍👩‍👧.
+    // This drops control characters and invisible ones like zero-width spaces
+    // and right-to-left overrides but keeps the joiner inside emoji like 👨‍👩‍👧.
     const chars = Array.from(raw.normalize("NFC"));
     let name = "";
 
@@ -59,7 +59,7 @@ function cleanName(raw) {
         name += ch;
     }
 
-    // Stop accents being stacked up into a tower of glitch marks.
+    // Allow at most two accents on one letter.
     name = name.replace(/(\p{M}{2})\p{M}+/gu, "$1");
     name = name.replace(/\s+/g, " ").trim();
 
@@ -74,7 +74,7 @@ function isEmoji(ch) {
     return ch !== undefined && /\p{Extended_Pictographic}/u.test(ch);
 }
 
-// Some emoji have a variation selector after them, so look one further back.
+// Some emoji have a variation selector after them so this looks one further back.
 function joinsEmoji(chars, i) {
     if (chars[i] !== "\u200d") {
         return false;
@@ -92,8 +92,8 @@ const swearRules = Object.assign({}, englishDataset.build(), englishRecommendedT
 const swears = new RegExpMatcher(swearRules);
 const censor = new TextCensor().setStrategy(fixedCharCensorStrategy("*"));
 
-// Swears get starred out. If one only shows up with the spaces taken out,
-// like "f u c k", the whole name gets starred.
+// Swear words are replaced with asterisks. If one only matches with the spaces
+// removed, like "f u c k", the whole name is replaced.
 function censorName(name) {
     if (swears.hasMatch(name)) {
         return censor.applyTo(name, swears.getAllMatches(name));
@@ -120,7 +120,7 @@ function byScore(a, b) {
     return a.at - b.at;
 }
 
-// We only keep a hash of the IP, just enough to stop one person spamming saves.
+// Only a hash of the IP is stored. That's enough to rate limit saves.
 async function hashIp(ip) {
     const bytes = new TextEncoder().encode("snake:" + ip);
     const digest = await crypto.subtle.digest("SHA-256", bytes);
@@ -128,14 +128,14 @@ async function hashIp(ip) {
     return Buffer.from(digest).toString("hex").slice(0, 32);
 }
 
-// If Netlify ever doesn't give us an IP, those saves all share one slot.
-// Headers like x-forwarded-for aren't used since visitors can fake them.
+// If Netlify doesn't provide an IP, all those saves share one rate limit.
+// Headers like x-forwarded-for aren't used because visitors can fake them.
 function clientIp(context) {
     return context.ip || "unknown";
 }
 
-// One blob remembers which games were already saved and when each IP last
-// saved. Old entries get dropped on every write so it stays small.
+// One blob stores which games were already saved and when each IP last saved.
+// Old entries are removed on every write so it stays small.
 async function claimSave(store, gameId, ipKey) {
     for (let attempt = 0; attempt < 5; attempt++) {
         const current = await store.getWithMetadata(RECENT_KEY, { type: "json" });
@@ -161,7 +161,7 @@ async function claimSave(store, gameId, ipKey) {
     return "busy";
 }
 
-// Undoes claimSave if the score didn't get saved, so the player can retry.
+// This undoes claimSave if the score didn't get saved so the player can retry.
 async function releaseSave(store, gameId, ipKey) {
     for (let attempt = 0; attempt < 5; attempt++) {
         const current = await store.getWithMetadata(RECENT_KEY, { type: "json" });
@@ -233,7 +233,7 @@ function makeToken(secret) {
     return payload + "." + sign(payload, secret);
 }
 
-// Returns the game id and start time, or null if the token is forged or stale.
+// This returns the game id and start time or null if the token is forged or stale.
 function readToken(token, secret) {
     if (typeof token !== "string") {
         return null;
@@ -305,8 +305,8 @@ async function readBody(req) {
 }
 
 async function saveScore(store, entry) {
-    // Two people saving at once could overwrite each other, so only write if
-    // the blob hasn't changed since we read it, and retry if it has.
+    // Two people saving at once could overwrite each other so this only writes
+    // if the blob hasn't changed since we read it and retries if it has.
     for (let attempt = 0; attempt < 5; attempt++) {
         const current = await store.getWithMetadata(SCORES_KEY, { type: "json" });
 
@@ -349,7 +349,7 @@ export default async function handler(req, context) {
         return reply({ token: makeToken(secret) });
     }
 
-    // Removing a score: DELETE /api/scores?id=... with "Authorization: Bearer <ADMIN_SECRET>".
+    // You can remove a score by sending DELETE /api/scores?id=... with "Authorization: Bearer <ADMIN_SECRET>".
     if (req.method === "DELETE") {
         const admin = process.env.ADMIN_SECRET;
         const given = (req.headers.get("authorization") || "").replace(/^Bearer /, "");
@@ -396,7 +396,7 @@ export default async function handler(req, context) {
         return reply({ error: "Bad score" }, 400);
     }
 
-    // Each game can only be saved once, and each IP only every few seconds.
+    // Each game can only get saved once and each IP can only save every few seconds.
     const ipKey = await hashIp(clientIp(context));
     const claim = await claimSave(store, game.game, ipKey);
 

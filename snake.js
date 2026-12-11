@@ -1,4 +1,4 @@
-// Positions are in grid cells, not pixels. The head is the last item in body.
+// Positions are in grid cells and not pixels. The head is the last item in body.
 function Snake(cols, rows) {
     this.cols = cols;
     this.rows = rows;
@@ -23,7 +23,7 @@ function Snake(cols, rows) {
         return this.body[this.body.length - 1];
     };
 
-    // Turns are queued and checked against the last queued one, so hitting
+    // Turns get queued and checked against the last queued one so hitting
     // two keys quickly can't turn you back into yourself.
     this.dir = function (x, y) {
         var last = this.direction;
@@ -68,7 +68,7 @@ function Snake(cols, rows) {
         return false;
     };
 
-    // Moves one cell and returns "dead", "ate" or "moved".
+    // This moves one cell and will return "dead" or "ate" or "moved".
     this.update = function (food) {
         if (this.turns.length > 0) {
             this.direction = this.turns.shift();
@@ -80,7 +80,7 @@ function Snake(cols, rows) {
             y: head.y + this.direction.y
         };
 
-        // In infinity mode, going off one edge brings you back on the other.
+        // In infinity mode going off one edge will bring you back on the other.
         if (this.wrap) {
             next.x = (next.x + this.cols) % this.cols;
             next.y = (next.y + this.rows) % this.rows;

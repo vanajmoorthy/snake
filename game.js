@@ -40,7 +40,7 @@ var lastTime = 0;
 var timeSinceStep = 0;
 var bestScore = Number(localStorage.getItem("snake.best")) || 0;
 
-// Everything below is reset at the start of each game.
+// Everything below gets reset at the start of each game.
 var playTime = 0;
 var foodsEaten = 0;
 var nextMiniAt = 0;
@@ -94,7 +94,7 @@ function isWide() {
     return window.matchMedia("(min-aspect-ratio: 5/4) and (min-width: 640px)").matches;
 }
 
-// Fit a whole number of cells into whatever space the window gives us.
+// This fits a whole number of cells into whatever size window we get.
 function boardSize() {
     var pad = 24;
     if (window.innerWidth < 500) {
@@ -311,8 +311,8 @@ function draw() {
     updateBonusBar();
 }
 
-// Speeds up a little faster early on, easing off until it reaches MAX_SPEED
-// after TOP_SPEED_AT foods, then stays there.
+// Speed increases quickly at first, then more slowly until it reaches MAX_SPEED
+// after TOP_SPEED_AT foods and stays there.
 function stepTime() {
     var t = Math.min(foodsEaten / TOP_SPEED_AT, 1);
     var progress = 1 - Math.pow(1 - t, 1.5);
@@ -321,7 +321,7 @@ function stepTime() {
     return 1000 / movesPerSecond;
 }
 
-// Rendering runs at 60fps, but the snakes only move a few times a second.
+// Drawing will run at 60fps but the snakes will only move a few times a second.
 function step() {
     var now = millis();
     var elapsed = Math.min(now - lastTime, 250);
@@ -433,7 +433,7 @@ function checkMilestones(before, after) {
 
 // ---------- mini snake + bonus mode ----------
 
-// The mini snake shows up at 10, 30, then every 15 from 45 onwards.
+// The mini snake will show up at 10 and 30 and then every 15 from 45 onwards.
 function nextMiniScore(score) {
     if (score < 10) {
         return 10;
@@ -450,7 +450,7 @@ function spawnMini() {
     var cells = shuffle(freeCells(7));
     var cell = null;
 
-    // Don't drop it into a pocket you've already closed off.
+    // This makes sure it won't get dropped into a pocket you've already closed off.
     for (var i = 0; i < cells.length && !cell; i++) {
         mini = new MiniSnake(cells[i].x, cells[i].y, COLS, ROWS);
 
@@ -486,7 +486,7 @@ function updateMini(elapsed) {
 
     miniTimer += elapsed;
 
-    // The mini snake always moves at the same speed as you.
+    // The mini snake will always move at the same speed as you.
     while (miniTimer >= stepTime()) {
         miniTimer -= stepTime();
 
@@ -501,11 +501,10 @@ function updateMini(elapsed) {
     }
 }
 
-// The mini snake counts as caught if your body (plus the walls) has closed it
-// into a small pocket. Flood fills out from its head, treating only your body
-// as a barrier, and gives up once the pocket is clearly too big to count.
-// The pocket also has to be the smaller side, so a long snake splitting the
-// board in two doesn't trap it by accident.
+// The mini snake counts as caught when your body and the walls enclose it in a
+// small area. This flood fills from its head with only your body as a barrier
+// and stops once the area is too big. The area also has to be the smaller side
+// so a long snake splitting the board in two doesn't trap it by accident.
 function miniTrapped() {
     if (!mini) {
         return false;
@@ -650,7 +649,7 @@ function updateBombs() {
 
 // ---------- drawing ----------
 
-// The checkerboard never changes, so draw it once and reuse it every frame.
+// The checkerboard never changes so it gets drawn once and reused every frame.
 function drawGrid() {
     if (!gridImage) {
         gridImage = createGraphics(width, height);
@@ -684,7 +683,7 @@ function drawFood() {
     ellipse(food.x * scl + scl / 2, food.y * scl + scl / 2, size, size);
 }
 
-// Things that are about to disappear blink for their last couple of seconds.
+// Things about to disappear will blink for their last couple of seconds.
 function blinkedOut(timeLeft, warning) {
     return timeLeft < warning && Math.floor(timeLeft / 150) % 2 === 0;
 }
@@ -712,7 +711,7 @@ function drawBombs() {
         fill(255, 255, 255, 90);
         ellipse(centerX - size * 0.18, centerY - size * 0.18, size * 0.22, size * 0.22);
 
-        // the fuse spark
+        // This draws the fuse spark.
         fill(255, 150 + pulse * 100, 40);
         ellipse(centerX + size * 0.32, centerY - size * 0.38, scl * 0.18 * grow, scl * 0.18 * grow);
     }
@@ -745,12 +744,12 @@ function isNeighbour(cell, other) {
         return false;
     }
 
-    // Stacked segments, or ones wrapped around the edge, don't count as touching.
+    // Stacked segments or ones wrapped around the edge won't count as touching.
     return Math.abs(cell.x - other.x) + Math.abs(cell.y - other.y) === 1;
 }
 
-// A segment reaches right up to any neighbour it joins, so a body reads as one
-// piece, and only rounds the corners where nothing joins on either side.
+// Each segment extends to touch the segments next to it so the body looks like
+// one piece. Only corners with no neighbouring segment on either side are rounded.
 function drawSegment(body, index, pad, radius, offset) {
     var cell = body[index];
     var up = false;
@@ -789,7 +788,7 @@ function drawSegment(body, index, pad, radius, offset) {
 
     rect(x, y, size, size, topLeft, topRight, bottomRight, bottomLeft);
 
-    // Close the gap towards each neighbour.
+    // This closes the gap towards each neighbour.
     if (up) {
         rect(x, y - pad, size, pad);
     }
@@ -807,7 +806,7 @@ function drawSegment(body, index, pad, radius, offset) {
     }
 }
 
-// At 67 the body does the "6 7" hands: every other segment bobs up while the rest go down.
+// At 67 the body will do the "6 7" hands with every other segment bobbing up while the rest go down.
 function wiggleOffset(index) {
     if (playTime >= sixSevenUntil) {
         return 0;
@@ -835,7 +834,7 @@ function segmentColor(index, isHead) {
         return COLORS.head;
     }
 
-    // Stripes are counted from the head, so they slide along the board as you move.
+    // Stripes are counted from the head so they move along the body as you move.
     var fromHead = s.body.length - 1 - index;
 
     if (fromHead % 2 === 0) {
@@ -954,7 +953,7 @@ function bindKeys() {
 }
 
 function bindButtons() {
-    // Blur after clicking, otherwise the next Space press would click the button again.
+    // This blurs the button after a click or the next Space press would click it again.
     ui.pause.addEventListener("click", function () {
         togglePause();
         ui.pause.blur();
@@ -978,7 +977,7 @@ function bindButtons() {
     });
 }
 
-// Swipe anywhere on the page. Turns fire mid-swipe, so you can chain them
+// You can swipe anywhere on the page. Turns will fire mid-swipe so you can chain them
 // without lifting your finger.
 function bindSwipes() {
     var threshold = 24;
@@ -994,7 +993,7 @@ function bindSwipes() {
     }, { passive: true });
 
     document.addEventListener("touchmove", function (e) {
-        // Stop the page itself from scrolling or pull-to-refreshing.
+        // This stops the page itself from scrolling or pull-to-refreshing.
         if (!e.target.closest(".scroll")) {
             e.preventDefault();
         }

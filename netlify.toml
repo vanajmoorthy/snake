@@ -5,7 +5,7 @@
 [build.environment]
   NODE_VERSION = "22"
 
-# Everything is served from this site: no third-party scripts, fonts or images.
+# Everything gets served from this site with no third-party scripts or fonts or images.
 [[headers]]
   for = "/*"
   [headers.values]

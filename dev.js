@@ -1,11 +1,9 @@
-// A little cheat panel for trying things out. Only shows up when running locally.
 (function () {
     var host = window.location.hostname;
     if (host !== "localhost" && host !== "127.0.0.1") {
         return;
     }
 
-    // Pretend every point was a food, so length and speed match the score.
     function setScore(score) {
         var before = s.count;
         var gained = score - before;

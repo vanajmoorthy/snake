@@ -1,5 +1,5 @@
-// Confetti and floating "+3" style text, drawn on top of the board.
-// Positions are in grid cells so they survive the board being resized.
+// This draws confetti and floating "+3" style text on top of the board.
+// Positions are in grid cells so they stay correct when the board is resized.
 var Effects = (function () {
     var MAX_CONFETTI = 220;
 
@@ -93,7 +93,7 @@ var Effects = (function () {
 
             textSize(size);
 
-            // Keep the text on the board, even when it starts near an edge.
+            // This keeps the text on the board even when it starts near an edge.
             var halfWidth = textWidth(floater.text) / 2 + 4;
             var x = constrain(floater.x * scl, halfWidth, width - halfWidth);
             var y = constrain(floater.y * scl, size / 2 + 4, height - size / 2 - 4);

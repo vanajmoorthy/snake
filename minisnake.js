@@ -1,5 +1,5 @@
-// The little gold snake that shows up every so often. It wanders about at
-// random, bolts away when you get close, and escapes if you're too slow.
+// The small gold snake that shows up every so often. It moves randomly, runs
+// away when you get close and disappears if you don't catch it in time.
 function MiniSnake(x, y, cols, rows) {
     this.cols = cols;
     this.rows = rows;
@@ -37,8 +37,8 @@ function MiniSnake(x, y, cols, rows) {
         return !isBlocked(cell.x, cell.y) && !this.occupies(cell.x, cell.y);
     };
 
-    // isBlocked says which cells are off limits (the player, the food).
-    // chaser is the player's head, so it can run away from it.
+    // isBlocked says which cells are off limits like the player and the food.
+    // chaser is the player's head so it can run away from it.
     this.move = function (isBlocked, chaser) {
         var head = this.head();
         var directions = [
@@ -74,7 +74,7 @@ function MiniSnake(x, y, cols, rows) {
         var head = this.head();
         var distance = Math.abs(head.x - chaser.x) + Math.abs(head.y - chaser.y);
 
-        // Close to the player: usually run directly away.
+        // When the player is close, usually move directly away from them.
         if (distance <= 5 && random() < 0.6) {
             var best = options[0];
             var bestDistance = -1;
@@ -92,7 +92,7 @@ function MiniSnake(x, y, cols, rows) {
             return best;
         }
 
-        // Otherwise mostly keep going, with the odd random swerve.
+        // Otherwise keep going straight and sometimes turn at random.
         for (var j = 0; j < options.length; j++) {
             var sameWay = options[j].dir.x === this.direction.x && options[j].dir.y === this.direction.y;
 

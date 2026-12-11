@@ -21,7 +21,7 @@ html, body {
   color: var(--text);
 }
 
-/* Lock the page in place on phones: no scrolling, no rubber-banding, no pull-to-refresh. */
+/* This locks the page in place on phones with no scrolling or rubber-banding or pull-to-refresh. */
 body {
   position: fixed;
   inset: 0;
@@ -240,7 +240,7 @@ input {
 .scores .name { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .scores .hint { margin: 12px 0 0; }
 
-/* Narrow / portrait: high scores sit behind a button and open as a sheet over the board. */
+/* On narrow or portrait screens high scores will sit behind a button and open as a sheet over the board. */
 @media not all and (min-aspect-ratio: 5/4) and (min-width: 640px) {
   .app { flex-direction: column; gap: 0; }
 
@@ -339,7 +339,7 @@ body.infinity .board {
   .badge.bonus, body.bonus .board, .board.pop canvas { animation: none; }
 }
 
-/* Dev panel (dev.js), only shown on localhost. */
+/* This styles the dev panel from dev.js which only shows up on localhost. */
 .dev-panel {
   position: fixed;
   left: 8px;
