@@ -36,6 +36,9 @@
           <span id="best" aria-label="Your best">0</span>
         </div>
         <div class="actions">
+          <button id="ghost-btn" class="icon-btn" aria-label="Ghost: pass through yourself for a moment" title="Ghost" disabled>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 20v-9a7 7 0 0 1 14 0v9l-2.3-1.8-2.3 1.8-2.4-1.8-2.4 1.8-2.3-1.8Z"/><circle class="fill" cx="9.5" cy="11" r="1.2"/><circle class="fill" cx="14.5" cy="11" r="1.2"/></svg>
+          </button>
           <button id="sound-btn" class="icon-btn" aria-label="Turn sound off">
             <svg class="i-sound" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9H4Z"/><path d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/></svg>
             <svg class="i-muted" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9H4Z"/><path d="m17 9 5 6M22 9l-5 6"/></svg>
@@ -56,15 +59,19 @@
           <div class="card" data-panel="ready">
             <p class="big">Snake</p>
             <p class="hint">
-              <span class="only-mouse">Arrow keys or WASD to start. Space to pause, M to mute.</span>
+              <span class="only-mouse">Arrow keys or WASD to start. Esc to pause, M to mute.</span>
               <span class="only-touch">Swipe to start.</span>
+            </p>
+            <p class="hint">
+              <span class="only-mouse">Catch the gold snake to earn a ghost, then press Space to pass through yourself for a moment.</span>
+              <span class="only-touch">Catch the gold snake to earn a ghost, then tap the ghost button to pass through yourself for a moment.</span>
             </p>
           </div>
 
           <div class="card" data-panel="paused" hidden>
             <p class="big">Paused</p>
             <p class="hint">
-              <span class="only-mouse">Space to resume.</span>
+              <span class="only-mouse">Esc to resume.</span>
               <span class="only-touch">Tap to resume.</span>
             </p>
           </div>
@@ -109,6 +116,7 @@
   <script src="game.js"></script>
   <script src="bonus.js"></script>
   <script src="bombs.js"></script>
+  <script src="ghost.js"></script>
   <script src="draw.js"></script>
   <script src="input.js"></script>
   <script src="leaderboard.js"></script>

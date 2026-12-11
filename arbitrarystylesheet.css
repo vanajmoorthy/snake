@@ -365,3 +365,12 @@ body.infinity .board {
   padding: 4px 8px;
   font-size: 12px;
 }
+
+/* ghost */
+
+:root { --ghost: rgb(150, 220, 255); }
+
+#ghost-btn.is-ready { color: var(--ghost); }
+#ghost-btn.is-ready svg { filter: drop-shadow(0 0 5px rgba(150, 220, 255, 0.6)); }
+#ghost-btn.is-active:disabled { opacity: 1; color: var(--ghost); }
+#ghost-btn.is-active svg { animation: throb 0.4s ease-in-out infinite alternate; }

@@ -127,6 +127,7 @@ function catchMini(label) {
 
     mini = null;
     s.growth += 2;
+    earnGhost(head.x, head.y);
     bonusEndsAt = playTime + BONUS_TIME;
 
     setBonusLook(true);

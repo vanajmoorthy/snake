@@ -17,6 +17,7 @@ function Snake(cols, rows) {
         this.count = 0;
         this.growth = 0;
         this.wrap = false;
+        this.ghost = false;
     };
 
     this.head = function () {
@@ -91,7 +92,10 @@ function Snake(cols, rows) {
             this.growth++;
         }
 
-        if (this.hitsWall(next) || this.hitsSelf(next, this.growth > 0)) {
+        // In ghost mode the snake can pass through itself.
+        var hitSelf = !this.ghost && this.hitsSelf(next, this.growth > 0);
+
+        if (this.hitsWall(next) || hitSelf) {
             return "dead";
         }
 

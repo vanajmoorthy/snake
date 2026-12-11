@@ -137,6 +137,10 @@ var Sound = (function () {
             notes([72, 76, 79, 84, 79, 84, 88], 0.06, "square", 0.12);
         },
 
+        ghost: function () {
+            notes([88, 84, 79, 76, 72], 0.04, "triangle", 0.2);
+        },
+
         bonusOver: function () {
             notes([79, 72], 0.12, "triangle", 0.25);
         },

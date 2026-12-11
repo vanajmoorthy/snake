@@ -9,6 +9,7 @@ var MAX_SPEED = 9.5;
 var TOP_SPEED_AT = 100;
 
 var MINI_LIFETIME = 10000;
+var GHOST_TIME = 2500;
 var TRAP_SIZE = 80;
 var BONUS_TIME = 12000;
 var BONUS_POINTS = 3;
@@ -28,6 +29,7 @@ var COLORS = {
     food: [29, 167, 234],
     gold: [255, 196, 40],
     purple: [190, 130, 255],
+    ghost: [150, 220, 255],
     grey: [150, 150, 150]
 };
 
@@ -52,6 +54,8 @@ var infinity = false;
 var bombs = [];
 var nextBombAt = 0;
 var sixSevenUntil = 0;
+var ghostReady = false;
+var ghostUntil = 0;
 
 var ui = {};
 
@@ -61,6 +65,7 @@ function setup() {
     ui.best = document.getElementById("best");
     ui.pause = document.getElementById("pause-btn");
     ui.sound = document.getElementById("sound-btn");
+    ui.ghost = document.getElementById("ghost-btn");
     ui.overlay = document.getElementById("overlay");
     ui.finalScore = document.getElementById("final-score");
     ui.dieTitle = document.getElementById("die-title");
@@ -138,6 +143,8 @@ function newGame() {
     infinity = false;
     bombs = [];
     sixSevenUntil = 0;
+    ghostReady = false;
+    ghostUntil = 0;
 
     Effects.clear();
     setBonusLook(false);
@@ -267,6 +274,8 @@ function turn(x, y) {
 }
 
 function die(reason) {
+    ghostUntil = 0;
+
     if (s.count > bestScore) {
         bestScore = s.count;
         localStorage.setItem("snake.best", bestScore);
@@ -305,6 +314,7 @@ function draw() {
     drawSnake();
     Effects.draw(scl);
     updateBonusBar();
+    updateGhostButton();
 }
 
 // Speed goes up by the same amount with each food until it reaches MAX_SPEED
@@ -340,6 +350,7 @@ function step() {
 }
 
 function movePlayer() {
+    s.ghost = ghostActive();
     var result = s.update(food);
 
     if (result === "dead") {

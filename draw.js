@@ -198,6 +198,15 @@ function drawSnake() {
     var pad = Math.max(1, Math.round(scl * 0.08));
     var radius = scl * 0.28;
 
+    // A ghost snake is see-through and flickers when it's about to end.
+    if (ghostActive()) {
+        drawingContext.globalAlpha = 0.4;
+
+        if (blinkedOut(ghostUntil - playTime, 600)) {
+            drawingContext.globalAlpha = 0.85;
+        }
+    }
+
     for (var i = 0; i < body.length; i++) {
         var isHead = i === body.length - 1;
 
@@ -206,6 +215,7 @@ function drawSnake() {
     }
 
     drawEyes(wiggleOffset(body.length - 1));
+    drawingContext.globalAlpha = 1;
 }
 
 function drawEyes(offset) {

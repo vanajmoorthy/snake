@@ -52,13 +52,24 @@ function bindKeys() {
             return;
         }
 
-        if (key === " " || key === "p" || key === "Escape") {
+        if (key === " ") {
             e.preventDefault();
 
-            if (state === "playing" || state === "paused") {
+            if (state === "playing") {
+                useGhost();
+            } else if (state === "paused") {
                 togglePause();
-            } else if (key === " ") {
+            } else {
                 startGame();
+            }
+
+            return;
+        }
+
+        if (key === "Escape" || key === "p") {
+            if (state === "playing" || state === "paused") {
+                e.preventDefault();
+                togglePause();
             }
 
             return;
@@ -81,6 +92,11 @@ function bindButtons() {
     ui.sound.addEventListener("click", function () {
         toggleSound();
         ui.sound.blur();
+    });
+
+    ui.ghost.addEventListener("click", function () {
+        useGhost();
+        ui.ghost.blur();
     });
 
     document.getElementById("play-again").addEventListener("click", startGame);

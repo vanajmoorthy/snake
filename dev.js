@@ -43,6 +43,7 @@
             }
         }],
         ["bonus", startBonus],
+        ["ghost", function () { ghostReady = true; }],
         ["reset", function () { newGame(); setState("ready"); }]
     ];
 

@@ -2,7 +2,9 @@
 
 Snake game made by me.
 
-Arrow keys or WASD to move, Space to pause. Swipe on mobile.
+Arrow keys or WASD to move, Esc to pause. Swipe on mobile.
+
+Catching the gold mini snake earns you a ghost. Press Space (or tap the ghost button) to pass through yourself for 2.5 seconds.
 
 ## Running it locally
 
