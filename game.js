@@ -35,6 +35,7 @@ var COLORS = {
 
 var s;
 var food;
+var eatenFood = null;
 var scl = MAX_CELL;
 var gridImage = null;
 var snakeLayer = null;
@@ -145,6 +146,7 @@ function newGame() {
     foodsEaten = 0;
     nextMiniAt = nextMiniScore(0);
     mini = null;
+    eatenFood = null;
     bonusEndsAt = 0;
     infinity = false;
     bombs = [];
@@ -360,6 +362,7 @@ function step() {
 }
 
 function movePlayer() {
+    eatenFood = null;
     s.ghost = ghostActive();
     var result = s.update(food);
 
@@ -405,6 +408,7 @@ function eatFood() {
     updateScore();
     checkMilestones(before, s.count);
 
+    eatenFood = food;
     pickLocation();
     if (!food) {
         die("full");

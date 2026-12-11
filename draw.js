@@ -22,14 +22,21 @@ function drawGrid() {
 }
 
 function drawFood() {
-    if (!food) {
-        return;
+    if (food) {
+        drawFoodAt(food);
     }
 
+    // The food you just ate stays until the head has slid into its cell.
+    if (eatenFood && moveProgress(timeSinceStep, s.moved) < 0.5) {
+        drawFoodAt(eatenFood);
+    }
+}
+
+function drawFoodAt(cell) {
     var size = scl * 0.7;
 
     fill(COLORS.food);
-    ellipse(food.x * scl + scl / 2, food.y * scl + scl / 2, size, size);
+    ellipse(cell.x * scl + scl / 2, cell.y * scl + scl / 2, size, size);
 }
 
 // Things about to disappear will blink for their last couple of seconds.
