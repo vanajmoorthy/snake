@@ -9,6 +9,7 @@ import {
 } from "obscenity";
 
 const SCORES_KEY = "top";
+const RECENT_KEY = "recent";
 const BOARD_SIZE = 10;
 const MAX_NAME_LENGTH = 12;
 const MAX_BODY_BYTES = 1000;
@@ -127,21 +128,89 @@ async function hashIp(ip) {
     return Buffer.from(digest).toString("hex").slice(0, 32);
 }
 
-async function isRateLimited(store, ip) {
-    if (!ip) {
-        return false;
+// If Netlify ever doesn't give us an IP, those saves all share one slot.
+// Headers like x-forwarded-for aren't used since visitors can fake them.
+function clientIp(context) {
+    return context.ip || "unknown";
+}
+
+// One blob remembers which games were already saved and when each IP last
+// saved. Old entries get dropped on every write so it stays small.
+async function claimSave(store, gameId, ipKey) {
+    for (let attempt = 0; attempt < 5; attempt++) {
+        const current = await store.getWithMetadata(RECENT_KEY, { type: "json" });
+        const now = Date.now();
+        const recent = pruneRecent(current ? current.data : null, now);
+
+        if (recent.games[gameId]) {
+            return "used";
+        }
+
+        if (recent.ips[ipKey]) {
+            return "slow";
+        }
+
+        recent.games[gameId] = now;
+        recent.ips[ipKey] = now;
+
+        if (await writeRecent(store, current, recent)) {
+            return "ok";
+        }
     }
 
-    const key = "ip/" + (await hashIp(ip));
-    const lastSave = await store.get(key, { type: "json" });
-    const now = Date.now();
+    return "busy";
+}
 
-    if (lastSave && now - lastSave < SECONDS_BETWEEN_SAVES * 1000) {
-        return true;
+// Undoes claimSave if the score didn't get saved, so the player can retry.
+async function releaseSave(store, gameId, ipKey) {
+    for (let attempt = 0; attempt < 5; attempt++) {
+        const current = await store.getWithMetadata(RECENT_KEY, { type: "json" });
+        if (!current) {
+            return;
+        }
+
+        const recent = pruneRecent(current.data, Date.now());
+        delete recent.games[gameId];
+        delete recent.ips[ipKey];
+
+        if (await writeRecent(store, current, recent)) {
+            return;
+        }
+    }
+}
+
+function pruneRecent(data, now) {
+    if (!data) {
+        return { games: {}, ips: {} };
     }
 
-    await store.setJSON(key, now);
-    return false;
+    return {
+        games: keepNewer(data.games, MAX_GAME_HOURS * 3600 * 1000, now),
+        ips: keepNewer(data.ips, SECONDS_BETWEEN_SAVES * 1000, now)
+    };
+}
+
+function keepNewer(times, maxAge, now) {
+    const kept = {};
+
+    for (const key in times) {
+        if (now - times[key] < maxAge) {
+            kept[key] = times[key];
+        }
+    }
+
+    return kept;
+}
+
+async function writeRecent(store, current, recent) {
+    let result;
+    if (current) {
+        result = await store.setJSON(RECENT_KEY, recent, { onlyIfMatch: current.etag });
+    } else {
+        result = await store.setJSON(RECENT_KEY, recent, { onlyIfNew: true });
+    }
+
+    return result.modified;
 }
 
 function sign(payload, secret) {
@@ -327,15 +396,20 @@ export default async function handler(req, context) {
         return reply({ error: "Bad score" }, 400);
     }
 
-    if (await isRateLimited(store, context.ip)) {
+    // Each game can only be saved once, and each IP only every few seconds.
+    const ipKey = await hashIp(clientIp(context));
+    const claim = await claimSave(store, game.game, ipKey);
+
+    if (claim === "used") {
+        return reply({ error: "Already saved" }, 409);
+    }
+
+    if (claim === "slow") {
         return reply({ error: "Slow down" }, 429);
     }
 
-    // Each game can only be saved once.
-    const usedKey = "game/" + game.game;
-    const firstUse = await store.setJSON(usedKey, Date.now(), { onlyIfNew: true });
-    if (!firstUse.modified) {
-        return reply({ error: "Already saved" }, 409);
+    if (claim === "busy") {
+        return reply({ error: "Busy, try again" }, 503);
     }
 
     const entry = {
@@ -347,7 +421,7 @@ export default async function handler(req, context) {
 
     const scores = await saveScore(store, entry);
     if (!scores) {
-        await store.delete(usedKey);
+        await releaseSave(store, game.game, ipKey);
         return reply({ error: "Busy, try again" }, 503);
     }
 
