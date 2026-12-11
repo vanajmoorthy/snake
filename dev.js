@@ -68,11 +68,4 @@
     });
 
     document.body.appendChild(panel);
-
-    var style = document.createElement("style");
-    style.textContent =
-        ".dev-panel { position: fixed; left: 8px; bottom: 8px; z-index: 50; display: flex; flex-wrap: wrap; gap: 4px; align-items: center; max-width: calc(100vw - 16px); font-size: 12px; }" +
-        ".dev-panel span { color: var(--muted); margin-right: 4px; }" +
-        ".dev-panel button { background: #2a2a2a; border: 1px solid #3a3a3a; border-radius: 6px; padding: 4px 8px; font-size: 12px; }";
-    document.head.appendChild(style);
 })();
