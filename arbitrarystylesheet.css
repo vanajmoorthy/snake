@@ -405,3 +405,81 @@ kbd {
 #ghost-btn.is-ready svg { filter: drop-shadow(0 0 5px rgba(150, 220, 255, 0.6)); }
 #ghost-btn.is-active:disabled { opacity: 1; color: var(--ghost); }
 #ghost-btn.is-active svg { animation: throb 0.4s ease-in-out infinite alternate; }
+
+/* d-pad: touch screens in the stacked layout get a pad under the board, and the board moves to the top. */
+
+.dpad-wrap { display: none; }
+
+@media not all and (min-aspect-ratio: 5/4) and (min-width: 640px) {
+  @media (pointer: coarse) {
+    .app { justify-content: flex-start; }
+
+    .game {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+
+    .dpad-wrap {
+      flex: 1;
+      display: grid;
+      place-items: center;
+      padding: 16px 0; /* keep in step with DPAD_GAP in game.js */
+    }
+  }
+}
+
+.dpad {
+  --key: 58px;
+  display: grid;
+  grid-template-columns: repeat(3, var(--key));
+  grid-template-rows: repeat(3, var(--key));
+  filter: drop-shadow(0 10px 18px rgba(0, 0, 0, 0.45));
+}
+
+.dpad-key, .dpad-hub {
+  background: linear-gradient(#232323, #1c1c1c);
+}
+
+.dpad-key {
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border: 0;
+  color: var(--muted);
+  touch-action: none;
+  -webkit-touch-callout: none;
+  transition: color 0.12s, background 0.12s;
+}
+.dpad-key svg { width: 22px; height: 22px; stroke-width: 1.75; transition: transform 0.12s; }
+
+.dpad-key.up    { grid-area: 1 / 2; border-radius: 14px 14px 0 0; box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05); }
+.dpad-key.left  { grid-area: 2 / 1; border-radius: 14px 0 0 14px; box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05); }
+.dpad-key.right { grid-area: 2 / 3; border-radius: 0 14px 14px 0; box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05); }
+.dpad-key.down  { grid-area: 3 / 2; border-radius: 0 0 14px 14px; }
+
+.dpad-key.is-down {
+  color: var(--text);
+  background: linear-gradient(#2c2c2c, #262626);
+}
+.dpad-key.up.is-down svg    { transform: translateY(-2px); }
+.dpad-key.down.is-down svg  { transform: translateY(2px); }
+.dpad-key.left.is-down svg  { transform: translateX(-2px); }
+.dpad-key.right.is-down svg { transform: translateX(2px); }
+
+.dpad-hub {
+  grid-area: 2 / 2;
+  display: grid;
+  place-items: center;
+}
+.dpad-hub::before {
+  content: "";
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: #181818;
+  box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.6), 0 1px 0 rgba(255, 255, 255, 0.04);
+}
+
+body[data-state="dead"] .dpad { opacity: 0.4; }

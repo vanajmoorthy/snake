@@ -63,7 +63,7 @@
             <p class="big">Snake</p>
             <p class="hint">
               <span class="only-mouse">Arrow keys or <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> to start.</span>
-              <span class="only-touch">Swipe to start.</span>
+              <span class="only-touch">Swipe the board or use the pad to start.</span>
             </p>
             <p class="hint">
               <span class="only-mouse">Catch the gold snake to earn a ghost, then press <kbd>Space</kbd> to pass through yourself for a moment.</span>
@@ -95,6 +95,24 @@
             <p id="save-result" class="hint" aria-live="polite"></p>
             <button id="play-again" class="primary">Play again</button>
           </div>
+        </div>
+      </div>
+
+      <div class="dpad-wrap">
+        <div class="dpad" id="dpad" role="group" aria-label="Direction pad">
+          <button class="dpad-key up" data-dir="0,-1" aria-label="Up">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m7 14 5-5 5 5"/></svg>
+          </button>
+          <button class="dpad-key left" data-dir="-1,0" aria-label="Left">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m14 7-5 5 5 5"/></svg>
+          </button>
+          <span class="dpad-hub" aria-hidden="true"></span>
+          <button class="dpad-key right" data-dir="1,0" aria-label="Right">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m10 7 5 5-5 5"/></svg>
+          </button>
+          <button class="dpad-key down" data-dir="0,1" aria-label="Down">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m7 10 5 5 5-5"/></svg>
+          </button>
         </div>
       </div>
     </section>

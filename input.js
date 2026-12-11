@@ -112,14 +112,14 @@ function bindButtons() {
     });
 }
 
-// You can swipe anywhere on the page. Turns will fire mid-swipe so you can chain them
-// without lifting your finger.
+// Swipes only count when they start on the board, so the rest of the screen is safe to
+// rest a thumb on. Turns will fire mid-swipe so you can chain them without lifting your finger.
 function bindSwipes() {
     var threshold = 24;
     var start = null;
 
     document.addEventListener("touchstart", function (e) {
-        if (e.touches.length !== 1) {
+        if (e.touches.length !== 1 || !e.target.closest("#board")) {
             start = null;
             return;
         }
@@ -156,5 +156,34 @@ function bindSwipes() {
 
     document.addEventListener("touchend", function () {
         start = null;
+    });
+}
+
+// The d-pad turns on pointerdown rather than click so there's no wait for the finger to lift.
+function bindDpad() {
+    var keys = document.querySelectorAll(".dpad-key");
+
+    keys.forEach(function (key) {
+        var dir = key.dataset.dir.split(",").map(Number);
+
+        key.addEventListener("pointerdown", function (e) {
+            e.preventDefault();
+            key.classList.add("is-down");
+            turn(dir[0], dir[1]);
+
+            if (navigator.vibrate) {
+                navigator.vibrate(8);
+            }
+        });
+
+        ["pointerup", "pointercancel", "pointerleave"].forEach(function (type) {
+            key.addEventListener(type, function () {
+                key.classList.remove("is-down");
+            });
+        });
+
+        key.addEventListener("contextmenu", function (e) {
+            e.preventDefault();
+        });
     });
 }
