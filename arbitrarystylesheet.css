@@ -48,7 +48,7 @@ body {
   :root { --pad: 6px; }
 }
 
-/* ---------- HUD ---------- */
+/* HUD */
 
 .hud {
   width: var(--board);
@@ -114,7 +114,7 @@ button {
 #pause-btn.is-paused .i-play { display: block; }
 #pause-btn.is-paused .i-pause { display: none; }
 
-/* ---------- board ---------- */
+/* board */
 
 .board {
   position: relative;
@@ -170,7 +170,7 @@ body[data-state="paused"] .overlay { cursor: pointer; }
   .only-mouse { display: none; }
 }
 
-/* ---------- forms ---------- */
+/* forms */
 
 .name-form {
   display: flex;
@@ -205,7 +205,7 @@ input {
 .name-form button:disabled { opacity: 0.5; }
 .primary { background: var(--text); color: var(--bg); }
 
-/* ---------- high scores ---------- */
+/* high scores */
 
 .scores {
   width: 236px;
@@ -275,14 +275,14 @@ input {
   #board-btn { display: none; }
 }
 
-/* ---------- sound ---------- */
+/* sound */
 
 #sound-btn .i-muted { display: none; }
 #sound-btn.is-muted .i-muted { display: block; }
 #sound-btn.is-muted .i-sound { display: none; }
 #sound-btn.is-muted { color: var(--muted); }
 
-/* ---------- bonus + infinity ---------- */
+/* bonus + infinity */
 
 :root {
   --gold: rgb(255, 196, 40);

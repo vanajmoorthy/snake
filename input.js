@@ -1,0 +1,144 @@
+function isTyping(target) {
+    return target.tagName === "INPUT" || target.tagName === "TEXTAREA";
+}
+
+function toggleSound() {
+    Sound.setMuted(!Sound.isMuted());
+    updateSoundButton();
+}
+
+function updateSoundButton() {
+    var muted = Sound.isMuted();
+
+    ui.sound.classList.toggle("is-muted", muted);
+
+    if (muted) {
+        ui.sound.setAttribute("aria-label", "Turn sound on");
+    } else {
+        ui.sound.setAttribute("aria-label", "Turn sound off");
+    }
+}
+
+function bindKeys() {
+    var directions = {
+        ArrowUp: [0, -1],
+        ArrowDown: [0, 1],
+        ArrowLeft: [-1, 0],
+        ArrowRight: [1, 0],
+        w: [0, -1],
+        s: [0, 1],
+        a: [-1, 0],
+        d: [1, 0]
+    };
+
+    window.addEventListener("keydown", function (e) {
+        if (isTyping(e.target) || e.metaKey || e.ctrlKey || e.altKey) {
+            return;
+        }
+
+        var key = e.key;
+        if (key.length === 1) {
+            key = key.toLowerCase();
+        }
+
+        if (directions[key]) {
+            e.preventDefault();
+            turn(directions[key][0], directions[key][1]);
+            return;
+        }
+
+        if (key === "m") {
+            toggleSound();
+            return;
+        }
+
+        if (key === " " || key === "p" || key === "Escape") {
+            e.preventDefault();
+
+            if (state === "playing" || state === "paused") {
+                togglePause();
+            } else if (key === " ") {
+                startGame();
+            }
+
+            return;
+        }
+
+        if (key === "Enter" && state === "dead" && !e.target.closest("button")) {
+            e.preventDefault();
+            startGame();
+        }
+    });
+}
+
+function bindButtons() {
+    // This blurs the button after a click or the next Space press would click it again.
+    ui.pause.addEventListener("click", function () {
+        togglePause();
+        ui.pause.blur();
+    });
+
+    ui.sound.addEventListener("click", function () {
+        toggleSound();
+        ui.sound.blur();
+    });
+
+    document.getElementById("play-again").addEventListener("click", startGame);
+
+    ui.overlay.addEventListener("click", function (e) {
+        if (e.target.closest("button, input, form")) {
+            return;
+        }
+
+        if (state === "ready" || state === "paused") {
+            startGame();
+        }
+    });
+}
+
+// You can swipe anywhere on the page. Turns will fire mid-swipe so you can chain them
+// without lifting your finger.
+function bindSwipes() {
+    var threshold = 24;
+    var start = null;
+
+    document.addEventListener("touchstart", function (e) {
+        if (e.touches.length !== 1) {
+            start = null;
+            return;
+        }
+
+        start = { x: e.touches[0].clientX, y: e.touches[0].clientY };
+    }, { passive: true });
+
+    document.addEventListener("touchmove", function (e) {
+        // This stops the page itself from scrolling or pull-to-refreshing.
+        if (!e.target.closest(".scroll")) {
+            e.preventDefault();
+        }
+
+        if (!start) {
+            return;
+        }
+
+        var touch = e.touches[0];
+        var dx = touch.clientX - start.x;
+        var dy = touch.clientY - start.y;
+
+        if (Math.abs(dx) < threshold && Math.abs(dy) < threshold) {
+            return;
+        }
+
+        if (Math.abs(dx) > Math.abs(dy)) {
+            turn(Math.sign(dx), 0);
+        } else {
+            turn(0, Math.sign(dy));
+        }
+
+        start = { x: touch.clientX, y: touch.clientY };
+    }, { passive: false });
+
+    document.addEventListener("touchend", function () {
+        start = null;
+    });
+}
