@@ -33,10 +33,52 @@ function cleanName(raw) {
         return "";
     }
 
-    let name = raw.replace(/[\u0000-\u001f\u007f-\u009f<>]/g, "");
+    // Drop control characters and invisible ones like zero-width spaces and
+    // right-to-left overrides, but keep the joiner inside emoji like 👨‍👩‍👧.
+    const chars = Array.from(raw.normalize("NFC"));
+    let name = "";
+
+    for (let i = 0; i < chars.length; i++) {
+        const ch = chars[i];
+
+        if (ch === "<" || ch === ">") {
+            continue;
+        }
+
+        if (isInvisible(ch) && !joinsEmoji(chars, i)) {
+            continue;
+        }
+
+        name += ch;
+    }
+
+    // Stop accents being stacked up into a tower of glitch marks.
+    name = name.replace(/(\p{M}{2})\p{M}+/gu, "$1");
     name = name.replace(/\s+/g, " ").trim();
 
     return name.slice(0, MAX_NAME_LENGTH);
+}
+
+function isInvisible(ch) {
+    return /[\p{Cc}\p{Cf}]/u.test(ch);
+}
+
+function isEmoji(ch) {
+    return ch !== undefined && /\p{Extended_Pictographic}/u.test(ch);
+}
+
+// Some emoji have a variation selector after them, so look one further back.
+function joinsEmoji(chars, i) {
+    if (chars[i] !== "\u200d") {
+        return false;
+    }
+
+    let before = chars[i - 1];
+    if (before === "\ufe0f") {
+        before = chars[i - 2];
+    }
+
+    return isEmoji(before) && isEmoji(chars[i + 1]);
 }
 
 function publicScores(scores) {
