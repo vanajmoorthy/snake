@@ -19,9 +19,12 @@ function Snake(cols, rows) {
         this.wrap = false;
         this.ghost = false;
 
+        this.turned = false;
+
         // These are only used to draw the snake sliding between cells.
-        this.prevTail = null;
-        this.moved = false;
+        this.prevTail = { x: 0, y: y };
+        this.moved = true;
+        this.crashed = false;
     };
 
     this.head = function () {
@@ -44,6 +47,20 @@ function Snake(cols, rows) {
         }
 
         this.turns.push({ x: x, y: y });
+    };
+
+    // The next queued turn gets taken once the head is half way through its
+    // cell, so the snake turns where you can see it.
+    this.takeTurn = function () {
+        if (this.turned) {
+            return;
+        }
+
+        this.turned = true;
+
+        if (this.turns.length > 0) {
+            this.direction = this.turns.shift();
+        }
     };
 
     this.occupies = function (x, y) {
@@ -75,9 +92,8 @@ function Snake(cols, rows) {
 
     // This moves one cell and will return "dead" or "ate" or "moved".
     this.update = function (food) {
-        if (this.turns.length > 0) {
-            this.direction = this.turns.shift();
-        }
+        this.takeTurn();
+        this.turned = false;
 
         var head = this.head();
         var next = {
@@ -100,7 +116,7 @@ function Snake(cols, rows) {
         var hitSelf = !this.ghost && this.hitsSelf(next, this.growth > 0);
 
         if (this.hitsWall(next) || hitSelf) {
-            this.moved = false;
+            this.crashed = true;
             return "dead";
         }
 

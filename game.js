@@ -352,6 +352,10 @@ function step() {
         movePlayer();
     }
 
+    if (timeSinceStep >= stepTime() / 2) {
+        s.takeTurn();
+    }
+
     if (state !== "playing") {
         return;
     }

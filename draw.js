@@ -150,8 +150,8 @@ function isCorner(path, i) {
     return before.x !== after.x && before.y !== after.y;
 }
 
-// Draws the part of the path between two distances as one thick line. Corners
-// get a square with rounded edges so the outside of the bend is rounded.
+// Draws the part of the path between two distances as one thick line. The
+// outside of each bend is fully rounded so the body bends like a tube.
 function drawStretch(g, path, from, to, look) {
     var points = [pointAt(path, from)];
     var corners = [];
@@ -166,24 +166,16 @@ function drawStretch(g, path, from, to, look) {
     points.push(pointAt(path, to));
 
     for (var j = 0; j < points.length - 1; j++) {
-        var roundStart = look.roundStart && j === 0;
-        var roundEnd = look.roundEnd && j === points.length - 2;
-
-        drawBar(g, points[j], points[j + 1], look, roundStart, roundEnd);
+        drawBar(g, points[j], points[j + 1], look);
     }
 
     for (var k = 0; k < corners.length; k++) {
-        var x = corners[k].x * scl + scl / 2 - look.size / 2;
-        var y = corners[k].y * scl + scl / 2 - look.size / 2 + look.offset;
-        var r = look.radius;
-
-        boardRect(g, x, y, look.size, look.size, [r, r, r, r]);
+        drawBlock(g, corners[k], look, look.size / 2);
     }
 }
 
-// A straight piece of the body between two points. The ends of the snake get
-// rounded corners.
-function drawBar(g, a, b, look, roundStart, roundEnd) {
+// A straight piece of the body between two points.
+function drawBar(g, a, b, look) {
     var half = look.size / 2;
     var ax = a.x * scl + scl / 2;
     var ay = a.y * scl + scl / 2;
@@ -194,42 +186,24 @@ function drawBar(g, a, b, look, roundStart, roundEnd) {
         return;
     }
 
-    var r = look.radius;
-    var startRadius = roundStart ? r : 0;
-    var endRadius = roundEnd ? r : 0;
-
-    var x, y, w, h, corners;
-
     if (Math.abs(ay - by) < 0.01) {
-        x = Math.min(ax, bx);
-        y = ay - half;
-        w = Math.abs(bx - ax);
-        h = look.size;
-
-        if (ax < bx) {
-            corners = [startRadius, endRadius, endRadius, startRadius];
-        } else {
-            corners = [endRadius, startRadius, startRadius, endRadius];
-        }
+        boardRect(g, Math.min(ax, bx), ay - half + look.offset, Math.abs(bx - ax), look.size, 0);
     } else {
-        x = ax - half;
-        y = Math.min(ay, by);
-        w = look.size;
-        h = Math.abs(by - ay);
-
-        if (ay < by) {
-            corners = [startRadius, startRadius, endRadius, endRadius];
-        } else {
-            corners = [endRadius, endRadius, startRadius, startRadius];
-        }
+        boardRect(g, ax - half, Math.min(ay, by) + look.offset, look.size, Math.abs(by - ay), 0);
     }
+}
 
-    boardRect(g, x, y + look.offset, w, h, corners);
+// A rounded square centered on a point, used for the head, the tail and the bends.
+function drawBlock(g, point, look, radius) {
+    var x = point.x * scl + scl / 2 - look.size / 2;
+    var y = point.y * scl + scl / 2 - look.size / 2 + look.offset;
+
+    boardRect(g, x, y, look.size, look.size, radius);
 }
 
 // In infinity mode anything hanging off one edge is drawn again on the other side.
-function boardRect(g, x, y, w, h, corners) {
-    g.rect(x, y, w, h, corners[0], corners[1], corners[2], corners[3]);
+function boardRect(g, x, y, w, h, radius) {
+    g.rect(x, y, w, h, radius);
 
     if (!infinity) {
         return;
@@ -238,70 +212,72 @@ function boardRect(g, x, y, w, h, corners) {
     var size = COLS * scl;
 
     if (x < 0) {
-        g.rect(x + size, y, w, h, corners[0], corners[1], corners[2], corners[3]);
+        g.rect(x + size, y, w, h, radius);
     }
 
     if (x + w > size) {
-        g.rect(x - size, y, w, h, corners[0], corners[1], corners[2], corners[3]);
+        g.rect(x - size, y, w, h, radius);
     }
 
     if (y < 0) {
-        g.rect(x, y + size, w, h, corners[0], corners[1], corners[2], corners[3]);
+        g.rect(x, y + size, w, h, radius);
     }
 
     if (y + h > size) {
-        g.rect(x, y - size, w, h, corners[0], corners[1], corners[2], corners[3]);
+        g.rect(x, y - size, w, h, radius);
     }
 }
 
 // Each segment is one cell long and sits at its own spot along the path. When
 // the snake grows, the new segment waits at the tail until there's room for it.
-// This returns where the head is so the eyes can go on it.
-function drawBody(g, body, prevTail, progress, look, colorOf, offsetOf) {
+// lead is how far the head is past the middle of its cell. ahead is the way the
+// head is going next, for when it's past the middle. This returns where the
+// head is so the eyes can go on it.
+function drawBody(g, body, prevTail, lead, ahead, look, colorOf, offsetOf) {
     var path = snakePath(body, prevTail);
     var head = path.length - 1;
 
-    // A mini snake that hasn't moved yet is all in one cell.
-    if (head === 0) {
-        var x = path[0].x * scl + (scl - look.size) / 2;
-        var y = path[0].y * scl + (scl - look.size) / 2;
-        var r = look.radius;
+    if (ahead) {
+        var last = path[head];
+        path.push({ x: last.x + ahead.x, y: last.y + ahead.y });
+    }
 
+    // A mini snake that hasn't moved yet is all in one cell.
+    if (path.length === 1) {
+        look.offset = 0;
         g.fill(colorOf(body.length - 1));
-        boardRect(g, x, y, look.size, look.size, [r, r, r, r]);
+        drawBlock(g, path[0], look, look.radius);
 
         return path[0];
     }
 
-    head -= 1 - progress;
+    head += lead;
 
-    var half = look.size / scl / 2;
+    var tail = Math.max(0, head - (body.length - 1));
 
     for (var i = 0; i < body.length; i++) {
-        var isTail = i === 0;
-        var isHead = i === body.length - 1;
         var center = Math.max(0, head - (body.length - 1 - i));
-
-        var from = center - 0.5;
+        var from = Math.max(tail, center - 0.5);
         var to = center + 0.5;
 
-        if (isTail) {
-            from = center - half;
+        if (i === body.length - 1) {
+            to = center;
         }
 
-        if (isHead) {
-            to = center + half;
-        }
-
-        look.roundStart = isTail;
-        look.roundEnd = isHead;
         look.offset = offsetOf(i);
-
         g.fill(colorOf(i));
         drawStretch(g, path, from, to, look);
+
+        if (i === 0 || i === body.length - 1) {
+            drawBlock(g, pointAt(path, center), look, look.radius);
+        }
     }
 
     var point = pointAt(path, head);
+
+    if (!infinity) {
+        return point;
+    }
 
     // Keep the eyes on the board when the head is half way through an edge.
     return {
@@ -333,7 +309,10 @@ function drawMini() {
         radius: scl * 0.2
     };
 
-    var head = drawBody(g, mini.body, mini.prevTail, moveProgress(miniTimer, mini.moved), look,
+    // The mini snake turns at random, so it's drawn a move behind where it is.
+    var lead = moveProgress(miniTimer, mini.moved) - 1;
+
+    var head = drawBody(g, mini.body, mini.prevTail, lead, null, look,
         function () {
             return COLORS.gold;
         },
@@ -395,7 +374,15 @@ function drawSnake() {
         radius: scl * 0.28
     };
 
-    var head = drawBody(g, s.body, s.prevTail, moveProgress(timeSinceStep, s.moved), look,
+    // The head is drawn up to half a cell either side of the middle of its cell,
+    // so it crosses into a new cell right as the game moves it there. After a
+    // crash it stays pushed up against whatever it hit.
+    var lead = moveProgress(timeSinceStep, s.moved) - 0.5;
+    if (s.crashed) {
+        lead = 0.5;
+    }
+
+    var head = drawBody(g, s.body, s.prevTail, lead, s.direction, look,
         function (i) {
             return segmentColor(i, i === s.body.length - 1);
         },
