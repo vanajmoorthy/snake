@@ -66,6 +66,12 @@ function bindKeys() {
             return;
         }
 
+        // Esc closes the high scores and leaves the game paused.
+        if (key === "Escape" && Leaderboard.isOpen()) {
+            Leaderboard.close();
+            return;
+        }
+
         if (key === "Escape" || key === "p") {
             if (state === "playing" || state === "paused") {
                 e.preventDefault();

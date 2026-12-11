@@ -192,6 +192,10 @@ var Leaderboard = (function () {
         load();
     });
 
+    function isOpen() {
+        return document.body.classList.contains("scores-open");
+    }
+
     function close() {
         document.body.classList.remove("scores-open");
     }
@@ -201,13 +205,7 @@ var Leaderboard = (function () {
     document.addEventListener("click", function (e) {
         var outside = !e.target.closest(".scores, #board-btn");
 
-        if (outside && document.body.classList.contains("scores-open")) {
-            close();
-        }
-    });
-
-    window.addEventListener("keydown", function (e) {
-        if (e.key === "Escape") {
+        if (outside && isOpen()) {
             close();
         }
     });
@@ -216,6 +214,8 @@ var Leaderboard = (function () {
 
     return {
         onGameStart: onGameStart,
-        onGameOver: onGameOver
+        onGameOver: onGameOver,
+        isOpen: isOpen,
+        close: close
     };
 })();
