@@ -6,7 +6,7 @@ var SIDEBAR_WIDTH = 260;
 
 var START_SPEED = 6;
 var MAX_SPEED = 9.5;
-var TOP_SPEED_AT = 70;
+var TOP_SPEED_AT = 100;
 
 var MINI_LIFETIME = 10000;
 var TRAP_SIZE = 80;
@@ -307,11 +307,10 @@ function draw() {
     updateBonusBar();
 }
 
-// Speed increases quickly at first, then more slowly until it reaches MAX_SPEED
+// Speed goes up by the same amount with each food until it reaches MAX_SPEED
 // after TOP_SPEED_AT foods and stays there.
 function stepTime() {
-    var t = Math.min(foodsEaten / TOP_SPEED_AT, 1);
-    var progress = 1 - Math.pow(1 - t, 1.5);
+    var progress = Math.min(foodsEaten / TOP_SPEED_AT, 1);
     var movesPerSecond = START_SPEED + (MAX_SPEED - START_SPEED) * progress;
 
     return 1000 / movesPerSecond;
