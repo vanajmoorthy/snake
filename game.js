@@ -174,6 +174,7 @@ function newGame() {
     s.reset();
 
     playTime = 0;
+    timeSinceStep = 0;
     foodsEaten = 0;
     nextMiniAt = nextMiniScore(0);
     mini = null;
@@ -277,11 +278,6 @@ function setState(next) {
 
     if (next === "playing") {
         lastTime = millis();
-
-        // Coming back from pause carries on part way through the move.
-        if (newRun) {
-            timeSinceStep = 0;
-        }
 
         if (bonusActive()) {
             Sound.startMusic();

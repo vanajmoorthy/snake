@@ -18,6 +18,11 @@
         checkMilestones(before, score);
     }
 
+    function resetGame() {
+        newGame();
+        setState("ready");
+    }
+
     function startBonus() {
         if (!mini) {
             spawnMini();
@@ -45,12 +50,12 @@
         ["bonus", startBonus],
         ["ghost", function () {
             if (state === "dead") {
-                newGame();
-                setState("ready");
+                resetGame();
             }
+
             ghostReady = true;
         }],
-        ["reset", function () { newGame(); setState("ready"); }]
+        ["reset", resetGame]
     ];
 
     var panel = document.createElement("div");
