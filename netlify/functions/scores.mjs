@@ -1,5 +1,12 @@
 import { getStore } from "@netlify/blobs";
 import { createHmac, timingSafeEqual } from "node:crypto";
+import {
+    RegExpMatcher,
+    TextCensor,
+    englishDataset,
+    englishRecommendedTransformers,
+    fixedCharCensorStrategy
+} from "obscenity";
 
 const SCORES_KEY = "top";
 const BOARD_SIZE = 10;
@@ -79,6 +86,24 @@ function joinsEmoji(chars, i) {
     }
 
     return isEmoji(before) && isEmoji(chars[i + 1]);
+}
+
+const swearRules = Object.assign({}, englishDataset.build(), englishRecommendedTransformers);
+const swears = new RegExpMatcher(swearRules);
+const censor = new TextCensor().setStrategy(fixedCharCensorStrategy("*"));
+
+// Swears get starred out. If one only shows up with the spaces taken out,
+// like "f u c k", the whole name gets starred.
+function censorName(name) {
+    if (swears.hasMatch(name)) {
+        return censor.applyTo(name, swears.getAllMatches(name));
+    }
+
+    if (swears.hasMatch(name.replace(/[\s._-]+/g, ""))) {
+        return name.replace(/\S/g, "*");
+    }
+
+    return name;
 }
 
 function publicScores(scores) {
@@ -283,7 +308,7 @@ export default async function handler(req, context) {
         return reply({ error: "Bad request" }, 400);
     }
 
-    let name = cleanName(body.name);
+    let name = censorName(cleanName(body.name));
     const score = Number(body.score);
 
     if (!name) {

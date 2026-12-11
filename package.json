@@ -6,6 +6,7 @@
     "dev": "npx netlify-cli@latest dev"
   },
   "dependencies": {
-    "@netlify/blobs": "^11.1.13"
+    "@netlify/blobs": "^11.1.13",
+    "obscenity": "^0.4.6"
   }
 }
