@@ -75,8 +75,7 @@ function MiniSnake(x, y, cols, rows) {
     };
 
     this.choose = function (options, chaser) {
-        var head = this.head();
-        var distance = Math.abs(head.x - chaser.x) + Math.abs(head.y - chaser.y);
+        var distance = cellDistance(this.head(), chaser);
 
         // When the player is close, usually move directly away from them.
         if (distance <= 5 && random() < 0.6) {
@@ -84,8 +83,7 @@ function MiniSnake(x, y, cols, rows) {
             var bestDistance = -1;
 
             for (var i = 0; i < options.length; i++) {
-                var cell = options[i].cell;
-                var d = Math.abs(cell.x - chaser.x) + Math.abs(cell.y - chaser.y);
+                var d = cellDistance(options[i].cell, chaser);
 
                 if (d > bestDistance) {
                     best = options[i];

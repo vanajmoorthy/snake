@@ -214,16 +214,29 @@ function isTaken(x, y) {
     return mini !== null && mini.occupies(x, y);
 }
 
+// In infinity mode the shortest way between two cells might go over an edge.
+function cellDistance(a, b) {
+    var dx = Math.abs(a.x - b.x);
+    var dy = Math.abs(a.y - b.y);
+
+    if (s.wrap) {
+        dx = Math.min(dx, COLS - dx);
+        dy = Math.min(dy, ROWS - dy);
+    }
+
+    return dx + dy;
+}
+
 function freeCells(minDistanceFromHead) {
     var head = s.head();
     var cells = [];
 
     for (var x = 0; x < COLS; x++) {
         for (var y = 0; y < ROWS; y++) {
-            var distance = Math.abs(x - head.x) + Math.abs(y - head.y);
+            var cell = { x: x, y: y };
 
-            if (distance >= minDistanceFromHead && !isTaken(x, y)) {
-                cells.push({ x: x, y: y });
+            if (cellDistance(cell, head) >= minDistanceFromHead && !isTaken(x, y)) {
+                cells.push(cell);
             }
         }
     }
