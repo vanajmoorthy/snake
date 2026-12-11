@@ -16,9 +16,8 @@ const SECONDS_BETWEEN_SAVES = 5;
 
 // Every save needs a token from /api/scores/start, signed with SCORE_SECRET.
 // A token works once, and only if the game lasted long enough for the score.
-// Even at top speed with every food in bonus mode a real game is far slower
-// than this, so it only catches made-up numbers.
-const MIN_MS_PER_POINT = 100;
+// Real games take over 1000ms a point, so this only slows down made-up ones.
+const MIN_MS_PER_POINT = 300;
 const MAX_GAME_HOURS = 6;
 
 // A full 21x21 board minus the 3 cells the snake starts with,
