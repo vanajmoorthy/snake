@@ -186,4 +186,87 @@ function bindDpad() {
             e.preventDefault();
         });
     });
+
+    bindStick();
+}
+
+// Drag the knob in the middle of the pad and it turns towards whichever way it's pushed furthest.
+function bindStick() {
+    var stick = document.getElementById("stick");
+    var knob = document.getElementById("knob");
+    var keys = {
+        "0,-1": document.querySelector(".dpad-key.up"),
+        "0,1": document.querySelector(".dpad-key.down"),
+        "-1,0": document.querySelector(".dpad-key.left"),
+        "1,0": document.querySelector(".dpad-key.right")
+    };
+    var deadZone = 8;
+    var held = null;
+    var lastDir = null;
+
+    function light(dir) {
+        Object.keys(keys).forEach(function (k) {
+            keys[k].classList.toggle("is-down", k === dir);
+        });
+    }
+
+    function move(e) {
+        var dx = e.clientX - held.x;
+        var dy = e.clientY - held.y;
+        var reach = stick.offsetWidth * 0.4;
+        var dist = Math.hypot(dx, dy);
+
+        if (dist > reach) {
+            dx = dx / dist * reach;
+            dy = dy / dist * reach;
+        }
+
+        knob.style.transform = "translate(" + dx + "px, " + dy + "px)";
+
+        if (dist < deadZone) {
+            return;
+        }
+
+        var dir;
+        if (Math.abs(dx) > Math.abs(dy)) {
+            dir = [Math.sign(dx), 0];
+        } else {
+            dir = [0, Math.sign(dy)];
+        }
+
+        var id = dir.join(",");
+        if (id !== lastDir) {
+            lastDir = id;
+            light(id);
+            turn(dir[0], dir[1]);
+
+            if (navigator.vibrate) {
+                navigator.vibrate(6);
+            }
+        }
+    }
+
+    function release() {
+        held = null;
+        lastDir = null;
+        light(null);
+        stick.classList.remove("is-held");
+        knob.style.transform = "";
+    }
+
+    stick.addEventListener("pointerdown", function (e) {
+        e.preventDefault();
+        stick.setPointerCapture(e.pointerId);
+        held = { x: e.clientX, y: e.clientY };
+        stick.classList.add("is-held");
+    });
+
+    stick.addEventListener("pointermove", function (e) {
+        if (held) {
+            move(e);
+        }
+    });
+
+    stick.addEventListener("pointerup", release);
+    stick.addEventListener("pointercancel", release);
 }

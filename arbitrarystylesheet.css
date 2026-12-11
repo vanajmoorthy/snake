@@ -431,44 +431,59 @@ kbd {
 }
 
 .dpad {
-  --key: 58px;
-  position: relative;
+  --key: 54px;
   display: grid;
   grid-template-columns: repeat(3, var(--key));
   grid-template-rows: repeat(3, var(--key));
+  gap: 10px;
 }
 
 @media (max-height: 600px) {
-  .dpad { --key: 50px; }
+  .dpad { --key: 46px; gap: 8px; }
 }
-
-.dpad-shape {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-}
-.dpad-shape path { fill: #1b1b1b; stroke: var(--line); stroke-width: 1; }
 
 .dpad-key {
-  position: relative;
   display: grid;
   place-items: center;
   padding: 0;
-  border: 0;
+  border: 1px solid #333;
+  border-radius: 14px;
   background: transparent;
-  color: #6a6a6a;
+  color: #6e6e6e;
   touch-action: none;
   -webkit-touch-callout: none;
-  transition: color 0.1s, background-color 0.1s;
+  transition: color 0.1s, border-color 0.1s;
 }
-.dpad-key svg { width: 22px; height: 22px; }
+.dpad-key svg { width: 26px; height: 26px; stroke-width: 1.5; }
 
-.dpad-key.up    { grid-area: 1 / 2; border-radius: 12px 12px 0 0; }
-.dpad-key.left  { grid-area: 2 / 1; border-radius: 12px 0 0 12px; }
-.dpad-key.right { grid-area: 2 / 3; border-radius: 0 12px 12px 0; }
-.dpad-key.down  { grid-area: 3 / 2; border-radius: 0 0 12px 12px; }
+.dpad-key.up    { grid-area: 1 / 2; }
+.dpad-key.left  { grid-area: 2 / 1; }
+.dpad-key.right { grid-area: 2 / 3; }
+.dpad-key.down  { grid-area: 3 / 2; }
 
-.dpad-key.is-down { color: var(--text); background: rgba(255, 255, 255, 0.04); }
+.dpad-key.is-down { color: var(--text); border-color: #6e6e6e; }
+
+/* The middle is a little joystick: drag the knob and it steers. */
+.stick {
+  grid-area: 2 / 2;
+  position: relative;
+  display: grid;
+  place-items: center;
+  border: 1px solid #333;
+  border-radius: 50%;
+  touch-action: none;
+  transition: border-color 0.1s;
+}
+
+.knob {
+  width: 44%;
+  height: 44%;
+  border: 1px solid #6e6e6e;
+  border-radius: 50%;
+  transition: transform 0.18s cubic-bezier(0.3, 1.5, 0.6, 1), border-color 0.1s;
+}
+
+.stick.is-held { border-color: #4a4a4a; }
+.stick.is-held .knob { border-color: var(--text); transition: border-color 0.1s; }
 
 body[data-state="dead"] .dpad { opacity: 0.4; }
