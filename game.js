@@ -1,6 +1,6 @@
 var COLS = 21;
 var ROWS = 21;
-var MAX_CELL = 40;
+var MAX_CELL = 34;
 var HUD_HEIGHT = 52;
 var SIDEBAR_WIDTH = 260;
 
