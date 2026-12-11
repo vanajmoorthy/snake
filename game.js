@@ -110,7 +110,7 @@ function dpadHeight() {
         return 0;
     }
 
-    return dpad.offsetHeight + DPAD_GAP * 2;
+    return dpad.offsetHeight + DPAD_GAP;
 }
 
 // This fits a whole number of cells into whatever size window we get.

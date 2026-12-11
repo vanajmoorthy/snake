@@ -406,26 +406,22 @@ kbd {
 #ghost-btn.is-active:disabled { opacity: 1; color: var(--ghost); }
 #ghost-btn.is-active svg { animation: throb 0.4s ease-in-out infinite alternate; }
 
-/* d-pad: touch screens in the stacked layout get a pad under the board, and the board moves to the top. */
+/* d-pad: touch screens in the stacked layout get a pad under the board. */
 
 .dpad-wrap { display: none; }
 
 @media not all and (min-aspect-ratio: 5/4) and (min-width: 640px) {
   @media (pointer: coarse) {
-    .app { justify-content: flex-start; }
-
     .game {
-      flex: 1;
       display: flex;
       flex-direction: column;
       align-items: center;
     }
 
     .dpad-wrap {
-      flex: 1;
       display: grid;
       place-items: center;
-      padding: 16px 0; /* keep in step with DPAD_GAP in game.js */
+      padding: 16px 0 0; /* keep in step with DPAD_GAP in game.js */
     }
   }
 }
@@ -447,14 +443,14 @@ kbd {
   place-items: center;
   padding: 0;
   border: 1px solid #333;
-  border-radius: 14px;
+  border-radius: 6px;
   background: transparent;
   color: #6e6e6e;
   touch-action: none;
   -webkit-touch-callout: none;
   transition: color 0.1s, border-color 0.1s;
 }
-.dpad-key svg { width: 26px; height: 26px; stroke-width: 1.5; }
+.dpad-key svg { width: 32px; height: 32px; stroke-width: 1.5; }
 
 .dpad-key.up    { grid-area: 1 / 2; }
 .dpad-key.left  { grid-area: 2 / 1; }
@@ -469,21 +465,43 @@ kbd {
   position: relative;
   display: grid;
   place-items: center;
-  border: 1px solid #333;
-  border-radius: 50%;
   touch-action: none;
-  transition: border-color 0.1s;
+  color: #333;
 }
+
+.stick-ring {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  transition: color 0.15s;
+}
+.stick-ring circle, .stick-ring path { stroke-width: 1; vector-effect: non-scaling-stroke; }
+.stick-ring path { color: #4a4a4a; stroke: currentColor; }
 
 .knob {
-  width: 44%;
-  height: 44%;
-  border: 1px solid #6e6e6e;
+  position: relative;
+  width: 50%;
+  height: 50%;
+  display: grid;
+  place-items: center;
+  border: 1px solid #7a7a7a;
   border-radius: 50%;
-  transition: transform 0.18s cubic-bezier(0.3, 1.5, 0.6, 1), border-color 0.1s;
+  background: var(--bg); /* hides the ticks as it slides over them */
+  transition: transform 0.2s cubic-bezier(0.3, 1.4, 0.6, 1), border-color 0.12s;
+}
+.knob::after {
+  content: "";
+  width: 46%;
+  height: 46%;
+  border: 1px solid #444;
+  border-radius: 50%;
+  transition: border-color 0.12s;
 }
 
-.stick.is-held { border-color: #4a4a4a; }
-.stick.is-held .knob { border-color: var(--text); transition: border-color 0.1s; }
+.stick.is-held { color: #4a4a4a; }
+.stick.is-held .knob { border-color: var(--text); transition: border-color 0.12s; }
+.stick.is-held .knob::after { border-color: #8a8a8a; }
 
 body[data-state="dead"] .dpad { opacity: 0.4; }
