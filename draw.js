@@ -66,93 +66,281 @@ function drawBombs() {
     }
 }
 
+
+// The snakes still move one cell at a time underneath, this only changes how
+// they're drawn. Between moves they slide from where they were to where they are.
+function moveProgress(timer, moved) {
+    if (!moved) {
+        return 1;
+    }
+
+    return Math.min(timer / stepTime(), 1);
+}
+
+// This lists the cells from the one the tail just left up to the head. A cell
+// that wrapped around the edge is placed next to the one before it instead,
+// so the path has no jumps and just hangs off the edge.
+function snakePath(body, prevTail) {
+    var cells = body.slice();
+    if (prevTail) {
+        cells.unshift(prevTail);
+    }
+
+    var head = cells[cells.length - 1];
+    var path = [{ x: head.x, y: head.y }];
+
+    for (var i = cells.length - 2; i >= 0; i--) {
+        var dx = cells[i].x - cells[i + 1].x;
+        var dy = cells[i].y - cells[i + 1].y;
+
+        // The mini snake starts with all its cells in one spot.
+        if (dx === 0 && dy === 0) {
+            continue;
+        }
+
+        if (Math.abs(dx) > 1) {
+            dx = -Math.sign(dx);
+        }
+
+        if (Math.abs(dy) > 1) {
+            dy = -Math.sign(dy);
+        }
+
+        var last = path[path.length - 1];
+        path.push({ x: last.x + dx, y: last.y + dy });
+    }
+
+    path.reverse();
+    return path;
+}
+
+// Finds the point some distance along the path, counted in cells from the
+// start. Past either end it carries on in a straight line.
+function pointAt(path, distance) {
+    if (path.length === 1) {
+        return path[0];
+    }
+
+    var i = constrain(Math.floor(distance), 0, path.length - 2);
+    var amount = distance - i;
+    var a = path[i];
+    var b = path[i + 1];
+
+    return {
+        x: a.x + (b.x - a.x) * amount,
+        y: a.y + (b.y - a.y) * amount
+    };
+}
+
+function isCorner(path, i) {
+    if (i <= 0 || i >= path.length - 1) {
+        return false;
+    }
+
+    var before = path[i - 1];
+    var after = path[i + 1];
+
+    return before.x !== after.x && before.y !== after.y;
+}
+
+// Draws the part of the path between two distances as one thick line. Corners
+// get a square with rounded edges so the outside of the bend is rounded.
+function drawStretch(g, path, from, to, look) {
+    var points = [pointAt(path, from)];
+    var corners = [];
+
+    for (var i = Math.floor(from) + 1; i <= to; i++) {
+        if (isCorner(path, i)) {
+            points.push(path[i]);
+            corners.push(path[i]);
+        }
+    }
+
+    points.push(pointAt(path, to));
+
+    for (var j = 0; j < points.length - 1; j++) {
+        var roundStart = look.roundStart && j === 0;
+        var roundEnd = look.roundEnd && j === points.length - 2;
+
+        drawBar(g, points[j], points[j + 1], look, roundStart, roundEnd);
+    }
+
+    for (var k = 0; k < corners.length; k++) {
+        var x = corners[k].x * scl + scl / 2 - look.size / 2;
+        var y = corners[k].y * scl + scl / 2 - look.size / 2 + look.offset;
+        var r = look.radius;
+
+        boardRect(g, x, y, look.size, look.size, [r, r, r, r]);
+    }
+}
+
+// A straight piece of the body between two points. The ends of the snake get
+// rounded corners.
+function drawBar(g, a, b, look, roundStart, roundEnd) {
+    var half = look.size / 2;
+    var ax = a.x * scl + scl / 2;
+    var ay = a.y * scl + scl / 2;
+    var bx = b.x * scl + scl / 2;
+    var by = b.y * scl + scl / 2;
+
+    if (ax === bx && ay === by) {
+        return;
+    }
+
+    var r = look.radius;
+    var startRadius = roundStart ? r : 0;
+    var endRadius = roundEnd ? r : 0;
+
+    var x, y, w, h, corners;
+
+    if (Math.abs(ay - by) < 0.01) {
+        x = Math.min(ax, bx);
+        y = ay - half;
+        w = Math.abs(bx - ax);
+        h = look.size;
+
+        if (ax < bx) {
+            corners = [startRadius, endRadius, endRadius, startRadius];
+        } else {
+            corners = [endRadius, startRadius, startRadius, endRadius];
+        }
+    } else {
+        x = ax - half;
+        y = Math.min(ay, by);
+        w = look.size;
+        h = Math.abs(by - ay);
+
+        if (ay < by) {
+            corners = [startRadius, startRadius, endRadius, endRadius];
+        } else {
+            corners = [endRadius, endRadius, startRadius, startRadius];
+        }
+    }
+
+    boardRect(g, x, y + look.offset, w, h, corners);
+}
+
+// In infinity mode anything hanging off one edge is drawn again on the other side.
+function boardRect(g, x, y, w, h, corners) {
+    g.rect(x, y, w, h, corners[0], corners[1], corners[2], corners[3]);
+
+    if (!infinity) {
+        return;
+    }
+
+    var size = COLS * scl;
+
+    if (x < 0) {
+        g.rect(x + size, y, w, h, corners[0], corners[1], corners[2], corners[3]);
+    }
+
+    if (x + w > size) {
+        g.rect(x - size, y, w, h, corners[0], corners[1], corners[2], corners[3]);
+    }
+
+    if (y < 0) {
+        g.rect(x, y + size, w, h, corners[0], corners[1], corners[2], corners[3]);
+    }
+
+    if (y + h > size) {
+        g.rect(x, y - size, w, h, corners[0], corners[1], corners[2], corners[3]);
+    }
+}
+
+// Each segment is one cell long and sits at its own spot along the path. When
+// the snake grows, the new segment waits at the tail until there's room for it.
+// This returns where the head is so the eyes can go on it.
+function drawBody(g, body, prevTail, progress, look, colorOf, offsetOf) {
+    var path = snakePath(body, prevTail);
+    var head = path.length - 1;
+
+    // A mini snake that hasn't moved yet is all in one cell.
+    if (head === 0) {
+        var x = path[0].x * scl + (scl - look.size) / 2;
+        var y = path[0].y * scl + (scl - look.size) / 2;
+        var r = look.radius;
+
+        g.fill(colorOf(body.length - 1));
+        boardRect(g, x, y, look.size, look.size, [r, r, r, r]);
+
+        return path[0];
+    }
+
+    head -= 1 - progress;
+
+    var half = look.size / scl / 2;
+
+    for (var i = 0; i < body.length; i++) {
+        var isTail = i === 0;
+        var isHead = i === body.length - 1;
+        var center = Math.max(0, head - (body.length - 1 - i));
+
+        var from = center - 0.5;
+        var to = center + 0.5;
+
+        if (isTail) {
+            from = center - half;
+        }
+
+        if (isHead) {
+            to = center + half;
+        }
+
+        look.roundStart = isTail;
+        look.roundEnd = isHead;
+        look.offset = offsetOf(i);
+
+        g.fill(colorOf(i));
+        drawStretch(g, path, from, to, look);
+    }
+
+    var point = pointAt(path, head);
+
+    // Keep the eyes on the board when the head is half way through an edge.
+    return {
+        x: (point.x + COLS + 0.5) % COLS - 0.5,
+        y: (point.y + ROWS + 0.5) % ROWS - 0.5
+    };
+}
+
+// The snakes are drawn onto their own layer first so the ghost snake can be
+// made see-through in one go, without darker spots where its pieces overlap.
+function snakeCanvas() {
+    if (!snakeLayer) {
+        snakeLayer = createGraphics(width, height);
+        snakeLayer.noStroke();
+    }
+
+    snakeLayer.clear();
+    return snakeLayer;
+}
+
 function drawMini() {
     if (!mini || blinkedOut(miniEndsAt - playTime, 2000)) {
         return;
     }
 
-    var body = mini.body;
-    var pad = Math.max(2, Math.round(scl * 0.22));
+    var g = snakeCanvas();
+    var look = {
+        size: scl - Math.max(2, Math.round(scl * 0.22)) * 2,
+        radius: scl * 0.2
+    };
 
-    fill(COLORS.gold);
+    var head = drawBody(g, mini.body, mini.prevTail, moveProgress(miniTimer, mini.moved), look,
+        function () {
+            return COLORS.gold;
+        },
+        function () {
+            return 0;
+        });
 
-    for (var i = 0; i < body.length; i++) {
-        drawSegment(body, i, pad, scl * 0.2, 0);
-    }
-
-    var head = mini.head();
     var eye = Math.max(2, scl * 0.1);
 
-    fill(COLORS.eye);
-    ellipse(head.x * scl + scl * 0.4, head.y * scl + scl * 0.45, eye, eye);
-    ellipse(head.x * scl + scl * 0.6, head.y * scl + scl * 0.45, eye, eye);
-}
+    g.fill(COLORS.eye);
+    g.ellipse(head.x * scl + scl * 0.4, head.y * scl + scl * 0.45, eye, eye);
+    g.ellipse(head.x * scl + scl * 0.6, head.y * scl + scl * 0.45, eye, eye);
 
-function isNeighbour(cell, other) {
-    if (!other) {
-        return false;
-    }
-
-    // Stacked segments or ones wrapped around the edge won't count as touching.
-    return Math.abs(cell.x - other.x) + Math.abs(cell.y - other.y) === 1;
-}
-
-// Each segment extends to touch the segments next to it so the body looks like
-// one piece. Only corners with no neighbouring segment on either side are rounded.
-function drawSegment(body, index, pad, radius, offset) {
-    var cell = body[index];
-    var up = false;
-    var down = false;
-    var left = false;
-    var right = false;
-
-    var neighbours = [body[index - 1], body[index + 1]];
-
-    for (var i = 0; i < neighbours.length; i++) {
-        var other = neighbours[i];
-
-        if (!isNeighbour(cell, other)) {
-            continue;
-        }
-
-        if (other.y < cell.y) {
-            up = true;
-        } else if (other.y > cell.y) {
-            down = true;
-        } else if (other.x < cell.x) {
-            left = true;
-        } else {
-            right = true;
-        }
-    }
-
-    var x = cell.x * scl + pad;
-    var y = cell.y * scl + pad + offset;
-    var size = scl - pad * 2;
-
-    var topLeft = !up && !left ? radius : 0;
-    var topRight = !up && !right ? radius : 0;
-    var bottomRight = !down && !right ? radius : 0;
-    var bottomLeft = !down && !left ? radius : 0;
-
-    rect(x, y, size, size, topLeft, topRight, bottomRight, bottomLeft);
-
-    // This closes the gap towards each neighbour.
-    if (up) {
-        rect(x, y - pad, size, pad);
-    }
-
-    if (down) {
-        rect(x, y + size, size, pad);
-    }
-
-    if (left) {
-        rect(x - pad, y, pad, size);
-    }
-
-    if (right) {
-        rect(x + size, y, pad, size);
-    }
+    image(g, 0, 0);
 }
 
 // At 67 the body will do the "6 7" hands with every other segment bobbing up while the rest go down.
@@ -194,9 +382,19 @@ function segmentColor(index, isHead) {
 }
 
 function drawSnake() {
-    var body = s.body;
-    var pad = Math.max(1, Math.round(scl * 0.08));
-    var radius = scl * 0.28;
+    var g = snakeCanvas();
+    var look = {
+        size: scl - Math.max(1, Math.round(scl * 0.08)) * 2,
+        radius: scl * 0.28
+    };
+
+    var head = drawBody(g, s.body, s.prevTail, moveProgress(timeSinceStep, s.moved), look,
+        function (i) {
+            return segmentColor(i, i === s.body.length - 1);
+        },
+        wiggleOffset);
+
+    drawEyes(g, head, wiggleOffset(s.body.length - 1));
 
     // A ghost snake is see-through and flickers when it's about to end.
     if (ghostActive()) {
@@ -207,19 +405,11 @@ function drawSnake() {
         }
     }
 
-    for (var i = 0; i < body.length; i++) {
-        var isHead = i === body.length - 1;
-
-        fill(segmentColor(i, isHead));
-        drawSegment(body, i, pad, radius, wiggleOffset(i));
-    }
-
-    drawEyes(wiggleOffset(body.length - 1));
+    image(g, 0, 0);
     drawingContext.globalAlpha = 1;
 }
 
-function drawEyes(offset) {
-    var head = s.head();
+function drawEyes(g, head, offset) {
     var dir = s.direction;
 
     var centerX = head.x * scl + scl / 2;
@@ -231,7 +421,7 @@ function drawEyes(offset) {
     var eyeX = centerX + dir.x * forward;
     var eyeY = centerY + dir.y * forward;
 
-    fill(COLORS.eye);
-    ellipse(eyeX - dir.y * spread, eyeY + dir.x * spread, eyeSize, eyeSize);
-    ellipse(eyeX + dir.y * spread, eyeY - dir.x * spread, eyeSize, eyeSize);
+    g.fill(COLORS.eye);
+    g.ellipse(eyeX - dir.y * spread, eyeY + dir.x * spread, eyeSize, eyeSize);
+    g.ellipse(eyeX + dir.y * spread, eyeY - dir.x * spread, eyeSize, eyeSize);
 }

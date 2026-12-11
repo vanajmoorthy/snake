@@ -18,6 +18,10 @@ function Snake(cols, rows) {
         this.growth = 0;
         this.wrap = false;
         this.ghost = false;
+
+        // These are only used to draw the snake sliding between cells.
+        this.prevTail = null;
+        this.moved = false;
     };
 
     this.head = function () {
@@ -96,15 +100,18 @@ function Snake(cols, rows) {
         var hitSelf = !this.ghost && this.hitsSelf(next, this.growth > 0);
 
         if (this.hitsWall(next) || hitSelf) {
+            this.moved = false;
             return "dead";
         }
 
         this.body.push(next);
+        this.moved = true;
 
         if (this.growth > 0) {
             this.growth--;
+            this.prevTail = null;
         } else {
-            this.body.shift();
+            this.prevTail = this.body.shift();
         }
 
         if (ate) {

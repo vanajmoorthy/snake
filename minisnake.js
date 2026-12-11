@@ -14,6 +14,8 @@ function MiniSnake(x, y, cols, rows) {
         { x: 0, y: 1 },
         { x: 0, y: -1 }
     ]);
+    this.prevTail = null;
+    this.moved = false;
 
     this.head = function () {
         return this.body[this.body.length - 1];
@@ -60,6 +62,7 @@ function MiniSnake(x, y, cols, rows) {
         }
 
         if (options.length === 0) {
+            this.moved = false;
             return;
         }
 
@@ -67,7 +70,8 @@ function MiniSnake(x, y, cols, rows) {
 
         this.direction = choice.dir;
         this.body.push(choice.cell);
-        this.body.shift();
+        this.prevTail = this.body.shift();
+        this.moved = true;
     };
 
     this.choose = function (options, chaser) {

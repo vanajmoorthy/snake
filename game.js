@@ -37,6 +37,7 @@ var s;
 var food;
 var scl = MAX_CELL;
 var gridImage = null;
+var snakeLayer = null;
 var state = "ready";
 var lastTime = 0;
 var timeSinceStep = 0;
@@ -129,6 +130,11 @@ function onResize() {
     if (gridImage) {
         gridImage.remove();
         gridImage = null;
+    }
+
+    if (snakeLayer) {
+        snakeLayer.remove();
+        snakeLayer = null;
     }
 }
 
@@ -225,7 +231,11 @@ function setState(next) {
 
     if (next === "playing") {
         lastTime = millis();
-        timeSinceStep = 0;
+
+        // Coming back from pause carries on part way through the move.
+        if (newRun) {
+            timeSinceStep = 0;
+        }
 
         if (bonusActive()) {
             Sound.startMusic();
