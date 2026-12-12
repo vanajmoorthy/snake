@@ -292,7 +292,9 @@ function turn(x, y) {
         return;
     }
 
-    s.dir(x, y);
+    if (s.dir(x, y)) {
+        Sound.play("turn", x, y);
+    }
 
     if (state === "ready" || state === "paused") {
         setState("playing");

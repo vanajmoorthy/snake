@@ -112,7 +112,17 @@ var Sound = (function () {
         }
     }
 
+    // A quiet little tick for each turn, pitched a touch higher for up and lower for down.
+    var TURN_PITCH = { "0,-1": 640, "1,0": 600, "-1,0": 580, "0,1": 540 };
+
     var effects = {
+        turn: function (x, y) {
+            if (ready()) {
+                var freq = TURN_PITCH[x + "," + y];
+                tone(freq, ctx.currentTime, 0.035, "triangle", 0.07, freq * 0.85);
+            }
+        },
+
         eat: function () {
             if (ready()) {
                 tone(520, ctx.currentTime, 0.08, "square", 0.12, 880);
@@ -236,8 +246,8 @@ var Sound = (function () {
     }
 
     return {
-        play: function (name) {
-            effects[name]();
+        play: function (name, a, b) {
+            effects[name](a, b);
         },
         startMusic: startMusic,
         stopMusic: stopMusic,

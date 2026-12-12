@@ -32,7 +32,8 @@ function Snake(cols, rows) {
     };
 
     // Turns get queued and checked against the last queued one so hitting
-    // two keys quickly can't turn you back into yourself.
+    // two keys quickly can't turn you back into yourself. Returns whether the
+    // turn got queued.
     this.dir = function (x, y) {
         var last = this.direction;
         if (this.turns.length > 0) {
@@ -43,10 +44,11 @@ function Snake(cols, rows) {
         var backwards = x === -last.x && y === -last.y;
 
         if (sameWay || backwards || this.turns.length >= 3) {
-            return;
+            return false;
         }
 
         this.turns.push({ x: x, y: y });
+        return true;
     };
 
     // The next queued turn gets taken once the head is half way through its
