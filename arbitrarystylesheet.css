@@ -443,12 +443,13 @@ kbd {
   place-items: center;
   padding: 0;
   border: 1px solid #333;
-  border-radius: 6px;
-  background: transparent;
+  border-radius: 3px;
+  background: var(--bg);
+  box-shadow: 3px 3px 0 #262626; /* a flat offset shadow the key presses down into */
   color: #6e6e6e;
   touch-action: none;
   -webkit-touch-callout: none;
-  transition: color 0.1s, border-color 0.1s;
+  transition: color 0.1s, border-color 0.1s, transform 0.06s, box-shadow 0.06s;
 }
 .dpad-key svg { width: 32px; height: 32px; stroke-width: 1.5; }
 
@@ -457,7 +458,12 @@ kbd {
 .dpad-key.right { grid-area: 2 / 3; }
 .dpad-key.down  { grid-area: 3 / 2; }
 
-.dpad-key.is-down { color: var(--text); border-color: #6e6e6e; }
+.dpad-key.is-down {
+  color: var(--text);
+  border-color: #6e6e6e;
+  transform: translate(2px, 2px);
+  box-shadow: 1px 1px 0 #262626;
+}
 
 /* The middle is a little joystick: drag the knob and it steers. */
 .stick {
