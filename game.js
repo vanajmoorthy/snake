@@ -10,7 +10,9 @@ var MAX_SPEED = 9.5;
 var TOP_SPEED_AT = 100;
 
 var MINI_LIFETIME = 10000;
-var GHOST_TIME = 2500;
+// Tapping the ghost button takes longer than hitting Space, so touch screens get a bit more time.
+// The start screen copy in index.html says these numbers too.
+var GHOST_TIME = window.matchMedia("(pointer: coarse)").matches ? 3500 : 2500;
 var TRAP_SIZE = 80;
 var BONUS_TIME = 12000;
 var BONUS_POINTS = 3;
