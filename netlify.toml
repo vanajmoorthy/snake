@@ -3,7 +3,7 @@
   functions = "netlify/functions"
   # Browsers keep scripts for 4 hours on vanaj.io, so each deploy gets new script
   # URLs. Otherwise a new index.html could load next to an old cached game.js.
-  command = '''sed -i -E "s/\.(js|css)\"/.\1?v=${COMMIT_REF}\"/g" index.html old-school/index.html'''
+  command = '''sed -i -E "s/\.(js|css)\"/.\1?v=${COMMIT_REF}\"/g" index.html old-school.html haptics-test.html'''
 
 [build.environment]
   NODE_VERSION = "22"
