@@ -1,51 +1,12 @@
 // The d-pad under the board on touch screens. Each page that uses it defines turn(x, y).
 
-// A tiny tap of haptic feedback when you turn.
-//
-// Android browsers have navigator.vibrate, which works as soon as a finger touches down.
-//
-// iPhones have no vibrate, but since iOS 18 Safari gives a haptic tick when a switch-style
-// checkbox gets toggled, so this clicks a hidden one. iOS only allows that inside a real tap,
-// which for a finger means when it lifts (touchend), not when it lands or while it drags. So on
-// iPhones the keys tick as your finger comes off them, and the joystick can't tick at all.
-var Haptics = (function () {
-    var canVibrate = typeof navigator.vibrate === "function";
-
-    function tickSwitch() {
-        var label = document.createElement("label");
-        label.className = "haptic";
-        label.setAttribute("aria-hidden", "true");
-
-        var input = document.createElement("input");
-        input.type = "checkbox";
-        input.setAttribute("switch", "");
-        input.tabIndex = -1;
-
-        label.appendChild(input);
-        document.body.appendChild(label);
-        label.click();
-
-        // The click focuses the switch, which would make the keyboard handler think you're typing.
-        input.blur();
-        label.remove();
+// A tiny buzz on each turn where the browser can vibrate, which is Chrome on Android. iPhones
+// have no way for a web page to do haptics, so there it does nothing and the turn sound has to do.
+function buzz() {
+    if (typeof navigator.vibrate === "function") {
+        navigator.vibrate(8);
     }
-
-    return {
-        // Call on touch down or mid-drag. Buzzes where the browser lets it then.
-        now: function () {
-            if (canVibrate) {
-                navigator.vibrate(8);
-            }
-        },
-
-        // Call from a touchend handler. Ticks on iPhones, where that's the only place it can.
-        onLift: function () {
-            if (!canVibrate) {
-                tickSwitch();
-            }
-        }
-    };
-})();
+}
 
 // The d-pad turns on pointerdown rather than click so there's no wait for the finger to lift.
 function bindDpad() {
@@ -58,11 +19,7 @@ function bindDpad() {
             e.preventDefault();
             key.classList.add("is-down");
             turn(dir[0], dir[1]);
-            Haptics.now();
-        });
-
-        key.addEventListener("touchend", function () {
-            Haptics.onLift();
+            buzz();
         });
 
         ["pointerup", "pointercancel", "pointerleave"].forEach(function (type) {
@@ -142,7 +99,7 @@ function bindStick() {
         light(id);
         turn(dir[0], dir[1]);
 
-        Haptics.now();
+        buzz();
     }
 
     function move(e) {

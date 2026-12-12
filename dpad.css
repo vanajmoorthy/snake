@@ -86,14 +86,3 @@
 .stick.is-held { color: #4a4a4a; }
 .stick.is-held .knob { border-color: var(--text); transition: border-color 0.12s; }
 .stick.is-held .knob::after { border-color: #8a8a8a; }
-
-/* The hidden switch that dpad.js clicks for a haptic tick on iPhones. */
-.haptic {
-  position: fixed;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip-path: inset(50%);
-  opacity: 0;
-  pointer-events: none;
-}
