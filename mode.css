@@ -1,0 +1,62 @@
+/* The little "modern / old school" dropdown at the top of the page. */
+
+.mode {
+  position: fixed;
+  top: max(4px, env(safe-area-inset-top));
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 20;
+  font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  font-size: 11px;
+  letter-spacing: 0.06em;
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+.mode summary {
+  list-style: none;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 8px;
+  color: #5c5c5c;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.mode summary::-webkit-details-marker { display: none; }
+.mode summary:hover, .mode[open] summary { color: #8a8a8a; }
+.mode summary:focus-visible { outline: 1px solid #5c5c5c; outline-offset: 0; }
+
+.mode summary svg {
+  width: 10px;
+  height: 10px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  transition: transform 0.15s;
+}
+.mode[open] summary svg { transform: rotate(180deg); }
+
+.mode-menu {
+  position: absolute;
+  top: 100%;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  flex-direction: column;
+  padding: 3px;
+  background: #161616;
+  border: 1px solid #333;
+  border-radius: 3px;
+  box-shadow: 3px 3px 0 #262626;
+}
+
+.mode-menu a {
+  padding: 6px 12px;
+  color: #8a8a8a;
+  text-decoration: none;
+  white-space: nowrap;
+  border-radius: 2px;
+}
+.mode-menu a:hover { color: #ededed; background: #222; }
+.mode-menu a[aria-current] { color: #ededed; }

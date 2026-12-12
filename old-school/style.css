@@ -1,0 +1,69 @@
+/* The first version just centred a 691px canvas on the page. This keeps that, scales the canvas
+   down to fit smaller screens and adds the d-pad underneath on touch screens. */
+
+:root {
+  --bg: #161616;
+  --text: #ededed;
+  --size: min(691px, calc(100vw - 48px), calc(100dvh - 80px));
+  color-scheme: dark;
+}
+
+* { box-sizing: border-box; }
+
+html, body {
+  height: 100%;
+  margin: 0;
+  background: var(--bg);
+}
+
+body {
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+  overscroll-behavior: none;
+  touch-action: none;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.app {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+}
+
+/* p5 sets the canvas size inline, so this has to win over it. */
+#board canvas {
+  display: block;
+  width: var(--size) !important;
+  height: var(--size) !important;
+}
+
+svg {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+button { font: inherit; cursor: pointer; }
+
+.dpad-wrap { display: none; }
+
+@media (pointer: coarse) {
+  :root { --size: min(691px, calc(100vw - 12px), calc(100dvh - 250px)); }
+
+  .dpad-wrap {
+    display: grid;
+    place-items: center;
+    padding-top: 16px;
+  }
+}
+
+@media (pointer: coarse) and (max-height: 600px) {
+  :root { --size: min(691px, calc(100vw - 12px), calc(100dvh - 210px)); }
+}

@@ -1,0 +1,99 @@
+/* The d-pad under the board on touch screens: four keys with a hard offset shadow and a joystick
+   in the middle. Pages that use it set --bg, --text and how .dpad-wrap is laid out. */
+
+.dpad {
+  /* Keys stay at 44px or more, Apple's minimum tap size, and the whole pad stays small enough
+     to cover with a thumb that pivots without the hand moving. */
+  --key: 50px;
+  display: grid;
+  grid-template-columns: repeat(3, var(--key));
+  grid-template-rows: repeat(3, var(--key));
+  gap: 8px;
+}
+
+@media (max-height: 600px) {
+  .dpad { --key: 44px; gap: 6px; }
+}
+
+.dpad-key {
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border: 1px solid #333;
+  border-radius: 3px;
+  background: var(--bg);
+  box-shadow: 3px 3px 0 #262626; /* a flat offset shadow the key presses down into */
+  color: #6e6e6e;
+  touch-action: none;
+  -webkit-touch-callout: none;
+  transition: color 0.1s, border-color 0.1s, transform 0.06s, box-shadow 0.06s;
+}
+.dpad-key svg { width: 32px; height: 32px; stroke-width: 1.5; }
+
+.dpad-key.up    { grid-area: 1 / 2; }
+.dpad-key.left  { grid-area: 2 / 1; }
+.dpad-key.right { grid-area: 2 / 3; }
+.dpad-key.down  { grid-area: 3 / 2; }
+
+.dpad-key.is-down {
+  color: var(--text);
+  border-color: #6e6e6e;
+  transform: translate(2px, 2px);
+  box-shadow: 1px 1px 0 #262626;
+}
+
+/* The middle is a little joystick: drag the knob and it steers. */
+.stick {
+  grid-area: 2 / 2;
+  position: relative;
+  display: grid;
+  place-items: center;
+  touch-action: none;
+  color: #333;
+}
+
+.stick-ring {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  transition: color 0.15s;
+}
+.stick-ring circle, .stick-ring path { stroke-width: 1; vector-effect: non-scaling-stroke; }
+.stick-ring path { color: #4a4a4a; stroke: currentColor; }
+
+.knob {
+  position: relative;
+  width: 50%;
+  height: 50%;
+  display: grid;
+  place-items: center;
+  border: 1px solid #7a7a7a;
+  border-radius: 50%;
+  background: var(--bg); /* hides the ticks as it slides over them */
+  transition: transform 0.2s cubic-bezier(0.3, 1.4, 0.6, 1), border-color 0.12s;
+}
+.knob::after {
+  content: "";
+  width: 46%;
+  height: 46%;
+  border: 1px solid #444;
+  border-radius: 50%;
+  transition: border-color 0.12s;
+}
+
+.stick.is-held { color: #4a4a4a; }
+.stick.is-held .knob { border-color: var(--text); transition: border-color 0.12s; }
+.stick.is-held .knob::after { border-color: #8a8a8a; }
+
+/* The hidden switch that dpad.js clicks for a haptic tick on iPhones. */
+.haptic {
+  position: fixed;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  opacity: 0;
+  pointer-events: none;
+}

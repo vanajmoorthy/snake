@@ -19,9 +19,19 @@
 
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🐍</text></svg>">
   <link rel="stylesheet" href="arbitrarystylesheet.css">
+  <link rel="stylesheet" href="dpad.css">
+  <link rel="stylesheet" href="mode.css">
 </head>
 
 <body data-state="ready">
+  <details class="mode" id="mode">
+    <summary aria-label="Version: modern">modern <svg viewBox="0 0 10 10" aria-hidden="true"><path d="m2 3.5 3 3 3-3"/></svg></summary>
+    <div class="mode-menu">
+      <a href="./" aria-current="page">modern</a>
+      <a href="old-school/">old school</a>
+    </div>
+  </details>
+
   <main class="app">
     <section class="game">
       <header class="hud">
@@ -143,9 +153,11 @@
   <script src="bombs.js"></script>
   <script src="ghost.js"></script>
   <script src="draw.js"></script>
+  <script src="dpad.js"></script>
   <script src="input.js"></script>
   <script src="leaderboard.js"></script>
   <script src="dev.js"></script>
+  <script src="mode.js"></script>
 </body>
 
 </html>
