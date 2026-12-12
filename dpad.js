@@ -49,9 +49,9 @@ function bindStick() {
         "1,0": document.querySelector(".dpad-key.right")
     };
     var nudge = 9;
+    var sideways = 3;
     var held = null;
     var anchor = null;
-    var lastDir = null;
 
     function light(dir) {
         Object.keys(keys).forEach(function (k) {
@@ -73,32 +73,47 @@ function bindStick() {
         knob.style.transform = "translate(" + dx + "px, " + dy + "px)";
     }
 
+    // Pulling your thumb back from up towards left often reads as mostly "down", which would
+    // be straight back into yourself. So when the main direction is backwards this goes with the
+    // sideways part of the movement instead, even a small one, and keeps adding up movement until
+    // it's big enough rather than throwing it away. Each page defines heading() for this.
     function steer(e) {
         var dx = e.clientX - anchor.x;
         var dy = e.clientY - anchor.y;
+        var ax = Math.abs(dx);
+        var ay = Math.abs(dy);
 
-        if (Math.abs(dx) < nudge && Math.abs(dy) < nudge) {
+        if (ax < nudge && ay < nudge) {
             return;
+        }
+
+        var main = ax > ay ? [Math.sign(dx), 0] : [0, Math.sign(dy)];
+        var side = ax > ay ? [0, Math.sign(dy)] : [Math.sign(dx), 0];
+        var sideAmount = ax > ay ? ay : ax;
+        var now = heading();
+
+        var dir = main;
+        if (main[0] === -now[0] && main[1] === -now[1]) {
+            if (sideAmount < sideways) {
+                // Keep adding up for a while so a small sideways move can still win, but not
+                // forever or old movement would decide the next turn.
+                if (Math.max(ax, ay) > nudge * 3) {
+                    anchor = { x: e.clientX, y: e.clientY };
+                }
+                return;
+            }
+
+            dir = side;
         }
 
         anchor = { x: e.clientX, y: e.clientY };
 
-        var dir;
-        if (Math.abs(dx) > Math.abs(dy)) {
-            dir = [Math.sign(dx), 0];
-        } else {
-            dir = [0, Math.sign(dy)];
-        }
-
-        var id = dir.join(",");
-        if (id === lastDir) {
+        if (dir[0] === now[0] && dir[1] === now[1]) {
             return;
         }
 
-        lastDir = id;
-        light(id);
         turn(dir[0], dir[1]);
-
+        light(dir.join(","));
         buzz();
     }
 
@@ -110,7 +125,6 @@ function bindStick() {
     function release() {
         held = null;
         anchor = null;
-        lastDir = null;
         light(null);
         stick.classList.remove("is-held");
         knob.style.transform = "";

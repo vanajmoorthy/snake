@@ -79,6 +79,11 @@ function draw() {
 var p = 0;
 var q = 0;
 
+// The way the snake is going. The joystick uses this.
+function heading() {
+    return [s.xspeed, s.yspeed];
+}
+
 function turn(x, y) {
     if (y === -1 && q != 1) {
         q = -1;

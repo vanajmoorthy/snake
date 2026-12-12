@@ -287,6 +287,12 @@ function togglePause() {
     }
 }
 
+// The way the snake will be going once its queued turns are taken. The joystick uses this.
+function heading() {
+    var last = s.turns.length > 0 ? s.turns[s.turns.length - 1] : s.direction;
+    return [last.x, last.y];
+}
+
 function turn(x, y) {
     if (state === "dead") {
         return;
