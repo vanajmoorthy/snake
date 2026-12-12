@@ -1,4 +1,4 @@
-/* The d-pad under the board on touch screens: four bare pixel chevrons around a little CRT
+/* The d-pad under the board on touch screens: four bare chevrons around a little CRT
    screen that works as a joystick. Pages that use it set --bg and how .dpad-wrap is laid out.
    The green belongs to the CRT and its chevrons only. */
 
@@ -35,8 +35,11 @@
 
 .dpad-key svg {
   display: block;
-  fill: currentColor;
-  stroke: none; /* the page's global svg rule strokes icons, which would round off the pixels */
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
   transition: color 0.08s, transform 0.06s;
 }
 .dpad-key.up svg, .dpad-key.down svg { width: 24px; height: 12px; }

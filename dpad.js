@@ -141,8 +141,8 @@ function bindStick() {
     stick.addEventListener("pointercancel", release);
 }
 
-// The little screen in the middle of the pad, drawn like an old monochrome CRT: a phosphor dot
-// that follows the finger and leaves a short afterglow, two faint diagonals marking where each
+// The little screen in the middle of the pad, drawn like an old monochrome CRT: a phosphor
+// joystick cap that follows the finger and leaves a short afterglow, two faint diagonals marking where each
 // direction's zone starts, and a dim wash over the zone of the last turn taken. Scanlines and
 // the curved glass are CSS on top. It only animates while held or while something is still
 // fading; at rest it draws one frame and stops.
@@ -154,7 +154,7 @@ function makeCrt(stick, canvas) {
 
     var BG = "#0a110c";
     var GREEN = "93, 255, 143";
-    var CORE = 4.5;
+    var cap = 8; // half the width of the joystick cap, set from the screen size in size()
 
     var w = 0;
     var dpr = 1;
@@ -181,6 +181,7 @@ function makeCrt(stick, canvas) {
         }
 
         w = cssW;
+        cap = Math.round(w * 0.18);
         dpr = window.devicePixelRatio || 1;
         canvas.width = trail.width = Math.round(w * dpr);
         canvas.height = trail.height = Math.round(w * dpr);
@@ -197,7 +198,7 @@ function makeCrt(stick, canvas) {
     }
 
     function limit() {
-        return w / 2 - CORE - 3;
+        return w / 2 - cap - 3;
     }
 
     // Phosphor decay: paint the background over the trail at a little opacity instead of
@@ -216,9 +217,9 @@ function makeCrt(stick, canvas) {
         var c = w / 2;
         tctx.setTransform(dpr, 0, 0, dpr, 0, 0);
         tctx.lineCap = "round";
-        tctx.lineWidth = CORE * 1.6;
-        tctx.strokeStyle = "rgba(" + GREEN + ", 0.5)";
-        tctx.shadowColor = "rgba(" + GREEN + ", 0.5)";
+        tctx.lineWidth = cap * 1.6;
+        tctx.strokeStyle = "rgba(" + GREEN + ", 0.22)";
+        tctx.shadowColor = "rgba(" + GREEN + ", 0.4)";
         tctx.shadowBlur = 6 * dpr;
         tctx.beginPath();
         tctx.moveTo(c + drawn.x, c + drawn.y);
@@ -272,29 +273,53 @@ function makeCrt(stick, canvas) {
         ctx.lineTo(0, w);
         ctx.stroke();
 
-        // The dot: a wide, dim bloom, then a bright core that's a little hotter in the middle.
+        // The joystick cap: a rounded square drawn in phosphor, with a wide dim bloom, a lit
+        // outline, a fainter inner ring like the dish of a thumb pad, and a hot centre.
         var x = c + pos.x;
         var y = c + pos.y;
-        var bloom = ctx.createRadialGradient(x, y, 0, x, y, CORE * 3.2);
-        bloom.addColorStop(0, "rgba(" + GREEN + ", 0.22)");
+        var bloom = ctx.createRadialGradient(x, y, 0, x, y, cap * 2.2);
+        bloom.addColorStop(0, "rgba(" + GREEN + ", 0.16)");
         bloom.addColorStop(1, "rgba(" + GREEN + ", 0)");
         ctx.shadowBlur = 0;
         ctx.fillStyle = bloom;
         ctx.beginPath();
-        ctx.arc(x, y, CORE * 3.2, 0, Math.PI * 2);
+        ctx.arc(x, y, cap * 2.2, 0, Math.PI * 2);
         ctx.fill();
 
-        var core = ctx.createRadialGradient(x, y, 0, x, y, CORE);
-        core.addColorStop(0, "#d6ffe2");
-        core.addColorStop(0.45, "#5dff8f");
-        core.addColorStop(1, "#3fd872");
-        ctx.shadowColor = "rgba(" + GREEN + ", 0.8)";
+        ctx.shadowColor = "rgba(" + GREEN + ", 0.6)";
         ctx.shadowBlur = 6 * dpr;
-        ctx.fillStyle = core;
-        ctx.beginPath();
-        ctx.arc(x, y, CORE, 0, Math.PI * 2);
+        roundRect(x - cap, y - cap, cap * 2, cap * 2, cap * 0.35);
+        ctx.fillStyle = "rgba(" + GREEN + ", 0.14)";
         ctx.fill();
+        ctx.lineWidth = 1.5;
+        ctx.strokeStyle = "#5dff8f";
+        ctx.stroke();
+
+        var inner = cap * 0.55;
+        ctx.shadowBlur = 3 * dpr;
+        roundRect(x - inner, y - inner, inner * 2, inner * 2, inner * 0.35);
+        ctx.lineWidth = 1;
+        ctx.strokeStyle = "rgba(" + GREEN + ", 0.45)";
+        ctx.stroke();
+
+        var hot = ctx.createRadialGradient(x, y, 0, x, y, cap * 0.3);
+        hot.addColorStop(0, "#d6ffe2");
+        hot.addColorStop(1, "rgba(" + GREEN + ", 0)");
         ctx.shadowBlur = 0;
+        ctx.fillStyle = hot;
+        ctx.beginPath();
+        ctx.arc(x, y, cap * 0.3, 0, Math.PI * 2);
+        ctx.fill();
+    }
+
+    function roundRect(x, y, sw, sh, r) {
+        ctx.beginPath();
+        ctx.moveTo(x + r, y);
+        ctx.arcTo(x + sw, y, x + sw, y + sh, r);
+        ctx.arcTo(x + sw, y + sh, x, y + sh, r);
+        ctx.arcTo(x, y + sh, x, y, r);
+        ctx.arcTo(x, y, x + sw, y, r);
+        ctx.closePath();
     }
 
     // A spring back to the centre that overshoots a touch, stepped in small slices so a slow
