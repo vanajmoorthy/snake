@@ -190,7 +190,9 @@ function bindDpad() {
     bindStick();
 }
 
-// Drag the knob in the middle of the pad and it turns towards whichever way it's pushed furthest.
+// Drag the knob in the middle of the pad to steer. Turns come from where the finger has moved
+// recently rather than how far it is from the centre, so with your thumb held down a small nudge
+// in a new direction turns straight away, the same as chaining swipes on the board.
 function bindStick() {
     var stick = document.getElementById("stick");
     var knob = document.getElementById("knob");
@@ -200,8 +202,9 @@ function bindStick() {
         "-1,0": document.querySelector(".dpad-key.left"),
         "1,0": document.querySelector(".dpad-key.right")
     };
-    var deadZone = 8;
+    var nudge = 9;
     var held = null;
+    var anchor = null;
     var lastDir = null;
 
     function light(dir) {
@@ -210,7 +213,7 @@ function bindStick() {
         });
     }
 
-    function move(e) {
+    function moveKnob(e) {
         var dx = e.clientX - held.x;
         var dy = e.clientY - held.y;
         var reach = stick.offsetWidth * 0.4;
@@ -222,10 +225,17 @@ function bindStick() {
         }
 
         knob.style.transform = "translate(" + dx + "px, " + dy + "px)";
+    }
 
-        if (dist < deadZone) {
+    function steer(e) {
+        var dx = e.clientX - anchor.x;
+        var dy = e.clientY - anchor.y;
+
+        if (Math.abs(dx) < nudge && Math.abs(dy) < nudge) {
             return;
         }
+
+        anchor = { x: e.clientX, y: e.clientY };
 
         var dir;
         if (Math.abs(dx) > Math.abs(dy)) {
@@ -235,19 +245,27 @@ function bindStick() {
         }
 
         var id = dir.join(",");
-        if (id !== lastDir) {
-            lastDir = id;
-            light(id);
-            turn(dir[0], dir[1]);
-
-            if (navigator.vibrate) {
-                navigator.vibrate(6);
-            }
+        if (id === lastDir) {
+            return;
         }
+
+        lastDir = id;
+        light(id);
+        turn(dir[0], dir[1]);
+
+        if (navigator.vibrate) {
+            navigator.vibrate(6);
+        }
+    }
+
+    function move(e) {
+        moveKnob(e);
+        steer(e);
     }
 
     function release() {
         held = null;
+        anchor = null;
         lastDir = null;
         light(null);
         stick.classList.remove("is-held");
@@ -258,6 +276,7 @@ function bindStick() {
         e.preventDefault();
         stick.setPointerCapture(e.pointerId);
         held = { x: e.clientX, y: e.clientY };
+        anchor = held;
         stick.classList.add("is-held");
     });
 
