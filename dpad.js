@@ -36,12 +36,13 @@ function bindDpad() {
     bindStick();
 }
 
-// Drag the knob in the middle of the pad to steer. Turns come from where the finger has moved
-// recently rather than how far it is from the centre, so with your thumb held down a small nudge
-// in a new direction turns straight away, the same as chaining swipes on the board.
+// Drag on the little screen in the middle of the pad to steer. Turns come from where the finger
+// has moved recently rather than how far it is from the centre, so with your thumb held down a
+// small nudge in a new direction turns straight away, the same as chaining swipes on the board.
+// The screen itself is drawn by makeCrt() below; it only shows what the finger is doing.
 function bindStick() {
     var stick = document.getElementById("stick");
-    var knob = document.getElementById("knob");
+    var crt = makeCrt(stick, document.getElementById("crt"));
     var keys = {
         "0,-1": document.querySelector(".dpad-key.up"),
         "0,1": document.querySelector(".dpad-key.down"),
@@ -57,20 +58,11 @@ function bindStick() {
         Object.keys(keys).forEach(function (k) {
             keys[k].classList.toggle("is-down", k === dir);
         });
+        crt.light(dir);
     }
 
     function moveKnob(e) {
-        var dx = e.clientX - held.x;
-        var dy = e.clientY - held.y;
-        var reach = stick.offsetWidth * 0.4;
-        var dist = Math.hypot(dx, dy);
-
-        if (dist > reach) {
-            dx = dx / dist * reach;
-            dy = dy / dist * reach;
-        }
-
-        knob.style.transform = "translate(" + dx + "px, " + dy + "px)";
+        crt.moveTo(e.clientX - held.x, e.clientY - held.y);
     }
 
     // Pulling your thumb back from up towards left often reads as mostly "down", which would
@@ -127,7 +119,7 @@ function bindStick() {
         anchor = null;
         light(null);
         stick.classList.remove("is-held");
-        knob.style.transform = "";
+        crt.release();
     }
 
     stick.addEventListener("pointerdown", function (e) {
@@ -136,6 +128,7 @@ function bindStick() {
         held = { x: e.clientX, y: e.clientY };
         anchor = held;
         stick.classList.add("is-held");
+        crt.hold();
     });
 
     stick.addEventListener("pointermove", function (e) {
@@ -146,4 +139,268 @@ function bindStick() {
 
     stick.addEventListener("pointerup", release);
     stick.addEventListener("pointercancel", release);
+}
+
+// The little screen in the middle of the pad, drawn like an old monochrome CRT: a phosphor dot
+// that follows the finger and leaves a short afterglow, two faint diagonals marking where each
+// direction's zone starts, and a dim wash over the zone of the last turn taken. Scanlines and
+// the curved glass are CSS on top. It only animates while held or while something is still
+// fading; at rest it draws one frame and stops.
+function makeCrt(stick, canvas) {
+    var ctx = canvas.getContext("2d");
+    var trail = document.createElement("canvas"); // where the afterglow builds up and decays
+    var tctx = trail.getContext("2d");
+    var reduce = window.matchMedia("(prefers-reduced-motion: reduce)");
+
+    var BG = "#0a110c";
+    var GREEN = "93, 255, 143";
+    var CORE = 4.5;
+
+    var w = 0;
+    var dpr = 1;
+    var pos = { x: 0, y: 0 };
+    var vel = { x: 0, y: 0 };
+    var drawn = { x: 0, y: 0 }; // where the trail last reached
+    var held = false;
+    var springing = false;
+    var wash = { dir: null, v: 0 };
+    var lastGlow = -Infinity; // when the trail last got new light
+    var raf = null;
+    var last = 0;
+    var nextFlicker = 0;
+
+    // How fast the afterglow decays: gone within about 200ms, or much sooner with reduced motion.
+    function tau() {
+        return reduce.matches ? 15 : 50;
+    }
+
+    function size() {
+        var cssW = canvas.clientWidth;
+        if (!cssW) {
+            return;
+        }
+
+        w = cssW;
+        dpr = window.devicePixelRatio || 1;
+        canvas.width = trail.width = Math.round(w * dpr);
+        canvas.height = trail.height = Math.round(w * dpr);
+        clearTrail();
+        drawn = { x: pos.x, y: pos.y };
+        render();
+    }
+
+    function clearTrail() {
+        tctx.setTransform(1, 0, 0, 1, 0, 0);
+        tctx.globalAlpha = 1;
+        tctx.fillStyle = BG;
+        tctx.fillRect(0, 0, trail.width, trail.height);
+    }
+
+    function limit() {
+        return w / 2 - CORE - 3;
+    }
+
+    // Phosphor decay: paint the background over the trail at a little opacity instead of
+    // clearing it, then lay down light along the path the dot took since the last frame.
+    function fadeTrail(dt, now) {
+        tctx.setTransform(1, 0, 0, 1, 0, 0);
+        tctx.globalAlpha = 1 - Math.exp(-dt / tau());
+        tctx.fillStyle = BG;
+        tctx.fillRect(0, 0, trail.width, trail.height);
+        tctx.globalAlpha = 1;
+
+        if (Math.hypot(pos.x - drawn.x, pos.y - drawn.y) < 0.3) {
+            return;
+        }
+
+        var c = w / 2;
+        tctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        tctx.lineCap = "round";
+        tctx.lineWidth = CORE * 1.6;
+        tctx.strokeStyle = "rgba(" + GREEN + ", 0.5)";
+        tctx.shadowColor = "rgba(" + GREEN + ", 0.5)";
+        tctx.shadowBlur = 6 * dpr;
+        tctx.beginPath();
+        tctx.moveTo(c + drawn.x, c + drawn.y);
+        tctx.lineTo(c + pos.x, c + pos.y);
+        tctx.stroke();
+        tctx.shadowBlur = 0;
+
+        drawn = { x: pos.x, y: pos.y };
+        lastGlow = now;
+    }
+
+    var ZONES = {
+        "0,-1": [[0, 0], [1, 0]],
+        "1,0": [[1, 0], [1, 1]],
+        "0,1": [[1, 1], [0, 1]],
+        "-1,0": [[0, 1], [0, 0]]
+    };
+
+    function render() {
+        if (!w) {
+            return;
+        }
+
+        var c = w / 2;
+
+        ctx.setTransform(1, 0, 0, 1, 0, 0);
+        ctx.drawImage(trail, 0, 0);
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+        // The zone of the last turn, a dim wash that decays like the trail.
+        if (wash.dir && wash.v > 0.01) {
+            var z = ZONES[wash.dir];
+            ctx.fillStyle = "rgba(" + GREEN + ", " + (0.16 * wash.v) + ")";
+            ctx.beginPath();
+            ctx.moveTo(z[0][0] * w, z[0][1] * w);
+            ctx.lineTo(z[1][0] * w, z[1][1] * w);
+            ctx.lineTo(c, c);
+            ctx.closePath();
+            ctx.fill();
+        }
+
+        // The X, corner to corner.
+        ctx.lineWidth = 1;
+        ctx.strokeStyle = "rgba(" + GREEN + ", 0.17)";
+        ctx.shadowColor = "rgba(" + GREEN + ", 0.35)";
+        ctx.shadowBlur = 3 * dpr;
+        ctx.beginPath();
+        ctx.moveTo(0, 0);
+        ctx.lineTo(w, w);
+        ctx.moveTo(w, 0);
+        ctx.lineTo(0, w);
+        ctx.stroke();
+
+        // The dot: a wide, dim bloom, then a bright core that's a little hotter in the middle.
+        var x = c + pos.x;
+        var y = c + pos.y;
+        var bloom = ctx.createRadialGradient(x, y, 0, x, y, CORE * 3.2);
+        bloom.addColorStop(0, "rgba(" + GREEN + ", 0.22)");
+        bloom.addColorStop(1, "rgba(" + GREEN + ", 0)");
+        ctx.shadowBlur = 0;
+        ctx.fillStyle = bloom;
+        ctx.beginPath();
+        ctx.arc(x, y, CORE * 3.2, 0, Math.PI * 2);
+        ctx.fill();
+
+        var core = ctx.createRadialGradient(x, y, 0, x, y, CORE);
+        core.addColorStop(0, "#d6ffe2");
+        core.addColorStop(0.45, "#5dff8f");
+        core.addColorStop(1, "#3fd872");
+        ctx.shadowColor = "rgba(" + GREEN + ", 0.8)";
+        ctx.shadowBlur = 6 * dpr;
+        ctx.fillStyle = core;
+        ctx.beginPath();
+        ctx.arc(x, y, CORE, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.shadowBlur = 0;
+    }
+
+    // A spring back to the centre that overshoots a touch, stepped in small slices so a slow
+    // frame can't blow it up.
+    function spring(dt) {
+        var steps = Math.ceil(dt / 4);
+        var h = dt / steps / 1000;
+        for (var i = 0; i < steps; i++) {
+            vel.x += (-520 * pos.x - 26 * vel.x) * h;
+            vel.y += (-520 * pos.y - 26 * vel.y) * h;
+            pos.x += vel.x * h;
+            pos.y += vel.y * h;
+        }
+
+        if (Math.hypot(pos.x, pos.y) < 0.2 && Math.hypot(vel.x, vel.y) < 5) {
+            pos = { x: 0, y: 0 };
+            vel = { x: 0, y: 0 };
+            springing = false;
+        }
+    }
+
+    // A very slight brightness wobble at irregular moments, only while the screen is awake.
+    function flicker(now) {
+        if (reduce.matches || now < nextFlicker) {
+            return;
+        }
+
+        var calm = Math.random() < 0.6;
+        canvas.style.opacity = calm ? "1" : String(1 - Math.random() * 0.03);
+        nextFlicker = now + (calm ? 300 + Math.random() * 1200 : 30 + Math.random() * 90);
+    }
+
+    function frame(now) {
+        var dt = Math.min(now - last, 50);
+        last = now;
+
+        if (springing) {
+            spring(dt);
+        }
+
+        wash.v *= Math.exp(-dt / 200);
+        fadeTrail(dt, now);
+        flicker(now);
+
+        var fading = now - lastGlow < tau() * 6;
+        if (held || springing || wash.v > 0.01 || fading) {
+            render();
+            raf = requestAnimationFrame(frame);
+            return;
+        }
+
+        // Settled: wipe what's left of the afterglow so no faint residue sticks, and stop.
+        raf = null;
+        wash.v = 0;
+        canvas.style.opacity = "";
+        clearTrail();
+        render();
+    }
+
+    function wake() {
+        if (raf === null && w) {
+            last = performance.now();
+            raf = requestAnimationFrame(frame);
+        }
+    }
+
+    if (typeof ResizeObserver === "function") {
+        new ResizeObserver(size).observe(canvas);
+    }
+    window.addEventListener("resize", size);
+    size();
+
+    return {
+        hold: function () {
+            held = true;
+            springing = false;
+            vel = { x: 0, y: 0 };
+            wake();
+        },
+
+        moveTo: function (dx, dy) {
+            var m = limit();
+            pos = {
+                x: Math.max(-m, Math.min(m, dx)),
+                y: Math.max(-m, Math.min(m, dy))
+            };
+            wake();
+        },
+
+        release: function () {
+            held = false;
+            if (reduce.matches) {
+                pos = { x: 0, y: 0 };
+            } else {
+                springing = true;
+            }
+            wake();
+        },
+
+        light: function (dir) {
+            if (dir) {
+                wash = { dir: dir, v: 1 };
+            } else {
+                wash.v = 0;
+            }
+            wake();
+        }
+    };
 }
