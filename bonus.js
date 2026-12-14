@@ -132,14 +132,14 @@ function catchMini(label) {
     Sound.play("caught");
 
     mini = null;
-    s.growth += 2;
     earnGhost(head.x, head.y);
     // Catching another one during a bonus round adds to the time left.
     bonusEndsAt = Math.max(bonusEndsAt, playTime) + BONUS_TIME;
     bonusSpan = bonusEndsAt - playTime;
 
-    // Catching it is worth a couple of points on top of the bonus round.
-    Effects.float(head.x, head.y + 1, "+" + MINI_POINTS, COLORS.gold);
+    // Catching it is worth a couple of points on top of the bonus round, but
+    // it doesn't make you longer.
+    Effects.float(head.x, head.y - 1, "+" + MINI_POINTS, COLORS.gold);
     var before = s.count;
     s.count += MINI_POINTS;
     updateScore();

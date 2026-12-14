@@ -23,9 +23,10 @@ const SECONDS_BETWEEN_SAVES = 5;
 const MIN_MS_PER_POINT = 300;
 const MAX_GAME_HOURS = 6;
 
-// This is a full 21x21 board minus the 3 cells the snake starts with
-// and every food eaten in bonus mode for 3 points each.
-const MAX_SCORE = (21 * 21 - 3) * 3;
+// Catching the gold snake gives points and from 120 it also makes you
+// shorter, so the board size doesn't limit the score anymore. This is just
+// far above anything a real game gets to, the time check does the real work.
+const MAX_SCORE = 2000;
 
 function reply(body, status) {
     return new Response(JSON.stringify(body), {
