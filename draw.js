@@ -237,15 +237,18 @@ function boardRect(g, x, y, w, h, radius) {
 // Each segment is one cell long and sits at its own spot along the path. When
 // the snake grows, the new segment waits at the tail until there's room for it.
 // A new mini snake starts with every segment in one cell and they slide out
-// the same way. lead is how far the head is past the middle of its cell. ahead
-// is the way the head is going next, for when it's past the middle. This
-// returns where the head is so the eyes can go on it.
-function drawBody(g, body, prevTail, lead, ahead, look, colorOf, offsetOf) {
+// the same way. lead is how far the head is past the middle of its cell. look
+// says how big each segment is and what color and offset it gets. This returns
+// where the head is so the eyes can go on it.
+function drawBody(g, snake, lead, look) {
+    var body = snake.body;
+    var prevTail = snake.prevTail;
     var path = snakePath(body, prevTail);
     var last = path[path.length - 1];
     var head = Math.max(0, path.length - 1 + lead);
 
-    path.push({ x: last.x + ahead.x, y: last.y + ahead.y });
+    // Past the middle of its cell the head is heading into the next one.
+    path.push({ x: last.x + snake.direction.x, y: last.y + snake.direction.y });
 
     // The tail runs half a cell ahead of the middle of its cell, like the
     // head. While growing it has nowhere new to go, so it holds at that half
@@ -261,8 +264,8 @@ function drawBody(g, body, prevTail, lead, ahead, look, colorOf, offsetOf) {
         var from = Math.max(tail, center - 0.5);
         var to = Math.min(head, center + 0.5);
 
-        look.offset = offsetOf(i);
-        g.fill(colorOf(i));
+        look.offset = look.offsetOf(i);
+        g.fill(look.colorOf(i));
         drawStretch(g, path, from, to, look);
 
         if (i === 0 || i === body.length - 1) {
@@ -303,7 +306,13 @@ function drawMini() {
     var g = snakeCanvas();
     var look = {
         size: scl - Math.max(2, Math.round(scl * 0.22)) * 2,
-        radius: scl * 0.2
+        radius: scl * 0.2,
+        colorOf: function () {
+            return COLORS.gold;
+        },
+        offsetOf: function () {
+            return 0;
+        }
     };
 
     // This works the same way as the player's snake below. When it's stuck it
@@ -314,13 +323,7 @@ function drawMini() {
         lead = Math.abs(lead);
     }
 
-    var head = drawBody(g, mini.body, mini.prevTail, lead, mini.direction, look,
-        function () {
-            return COLORS.gold;
-        },
-        function () {
-            return 0;
-        });
+    var head = drawBody(g, mini, lead, look);
 
     var eye = Math.max(2, scl * 0.1);
 
@@ -373,7 +376,11 @@ function drawSnake() {
     var g = snakeCanvas();
     var look = {
         size: scl - Math.max(1, Math.round(scl * 0.08)) * 2,
-        radius: scl * 0.28
+        radius: scl * 0.28,
+        colorOf: function (i) {
+            return segmentColor(i, i === s.body.length - 1);
+        },
+        offsetOf: wiggleOffset
     };
 
     // The head is drawn up to half a cell either side of the middle of its cell,
@@ -384,11 +391,7 @@ function drawSnake() {
         lead = 0.5;
     }
 
-    var head = drawBody(g, s.body, s.prevTail, lead, s.direction, look,
-        function (i) {
-            return segmentColor(i, i === s.body.length - 1);
-        },
-        wiggleOffset);
+    var head = drawBody(g, s, lead, look);
 
     drawEyes(g, head, wiggleOffset(s.body.length - 1));
 
