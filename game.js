@@ -4,19 +4,18 @@ var MAX_CELL = 34;
 var HUD_HEIGHT = 52;
 var SIDEBAR_WIDTH = 260;
 
-var START_SPEED = 6.5;
-var MAX_SPEED = 9.5;
+var START_SPEED = 7;
+var MAX_SPEED = 10;
 var TOP_SPEED_AT = 100;
 // After that it keeps creeping up, slower, until LAST_SPEED at LAST_SPEED_AT foods.
-var LAST_SPEED = 10.5;
-var LAST_SPEED_AT = 150;
+var LAST_SPEED = 12;
+var LAST_SPEED_AT = 200;
 
 var MINI_LIFETIME = 10000;
 // Tapping the ghost button takes longer than hitting Space, so touch screens get a bit more time.
 // The start screen copy in index.html says these numbers too.
 var GHOST_TIME = window.matchMedia("(pointer: coarse)").matches ? 3500 : 2500;
 var TRAP_SIZE = 100;
-var SNAP_TIME = 130;
 var BONUS_TIME = 12000;
 var BONUS_POINTS = 3;
 var MINI_POINTS = 2;
@@ -318,12 +317,6 @@ function turn(x, y) {
 
     if (s.dir(x, y)) {
         Sound.play("turn", x, y);
-
-        // A late turn is drawn as the head whipping round the corner.
-        if (s.snap && s.snap.at === undefined) {
-            s.snap.at = playTime;
-            s.snap.past = Math.max(0, moveProgress(timeSinceStep, s.moved) - 0.5);
-        }
     }
 
     if (state === "ready" || state === "paused") {

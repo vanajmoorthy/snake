@@ -226,13 +226,9 @@ function boardRect(g, x, y, w, h, radius) {
 // lead is how far the head is past the middle of its cell. ahead is the way the
 // head is going next, for when it's past the middle. This returns where the
 // head is so the eyes can go on it.
-// bend is for a turn that came in after the head had passed the middle of its
-// cell: the head is drawn going back to the corner and out the new way, a
-// little behind, and catches up instead of jumping round the corner.
-function drawBody(g, body, prevTail, lead, ahead, look, colorOf, offsetOf, bend) {
+function drawBody(g, body, prevTail, lead, ahead, look, colorOf, offsetOf) {
     var path = snakePath(body, prevTail);
     var head = path.length - 1;
-    var corner = head - (bend ? bend.steps : 0);
 
     if (ahead) {
         var last = path[head];
@@ -259,15 +255,6 @@ function drawBody(g, body, prevTail, lead, ahead, look, colorOf, offsetOf, bend)
     }
     tail = Math.max(0, tail);
 
-    // How far the drawn head is past the corner. Below zero it's still on the
-    // way back along where it was going before.
-    var arc = 0;
-    var cut = Infinity;
-    if (bend && corner > tail) {
-        arc = head - corner - bend.back;
-        cut = corner;
-    }
-
     for (var i = 0; i < body.length; i++) {
         var center = Math.max(tail, head - (body.length - 1 - i));
         var from = Math.max(tail, center - 0.5);
@@ -277,36 +264,16 @@ function drawBody(g, body, prevTail, lead, ahead, look, colorOf, offsetOf, bend)
             to = center;
         }
 
-        to = Math.min(to, cut);
-
         look.offset = offsetOf(i);
         g.fill(colorOf(i));
+        drawStretch(g, path, from, to, look);
 
-        if (to > from) {
-            drawStretch(g, path, from, to, look);
-        }
-
-        if (i === 0 || (i === body.length - 1 && cut === Infinity)) {
+        if (i === 0 || i === body.length - 1) {
             drawBlock(g, pointAt(path, center), look, look.radius);
         }
     }
 
     var point = pointAt(path, head);
-
-    if (cut !== Infinity) {
-        var bendAt = path[corner];
-
-        if (arc >= 0) {
-            drawStretch(g, path, corner, corner + arc, look);
-            point = pointAt(path, corner + arc);
-        } else {
-            point = { x: bendAt.x - bend.old.x * arc, y: bendAt.y - bend.old.y * arc };
-            drawBar(g, bendAt, point, look);
-        }
-
-        drawBlock(g, bendAt, look, look.size / 2);
-        drawBlock(g, point, look, look.radius);
-    }
 
     if (!infinity) {
         return point;
@@ -419,7 +386,7 @@ function drawSnake() {
         function (i) {
             return segmentColor(i, i === s.body.length - 1);
         },
-        wiggleOffset, snapBend());
+        wiggleOffset);
 
     drawEyes(g, head, wiggleOffset(s.body.length - 1));
 
@@ -434,24 +401,6 @@ function drawSnake() {
 
     image(g, 0, 0);
     drawingContext.globalAlpha = 1;
-}
-
-// How far behind the head is drawn after a late turn. It starts back where it
-// was before the turn and eases into place, taking longer the further it has
-// to go so it never moves much faster than normal.
-function snapBend() {
-    var snap = s.snap;
-    if (!snap || snap.at === undefined || s.crashed) {
-        return null;
-    }
-
-    var t = Math.min((playTime - snap.at) / (SNAP_TIME * (0.4 + snap.past * 2)), 1);
-    if (t >= 1) {
-        return null;
-    }
-
-    var eased = t * t * (3 - 2 * t);
-    return { steps: snap.steps, old: snap.old, back: snap.past * 2 * (1 - eased) };
 }
 
 function drawEyes(g, head, offset) {
