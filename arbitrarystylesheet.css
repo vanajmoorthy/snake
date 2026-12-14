@@ -427,3 +427,32 @@ kbd {
 }
 
 body[data-state="dead"] .dpad { opacity: 0.4; }
+
+/* promo: one quiet line pinned to the bottom of the page. game.js leaves room for it. */
+
+.promo {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: max(4px, env(safe-area-inset-bottom));
+  margin: 0;
+  padding: 0 12px;
+  font-size: 11px;
+  line-height: 16px;
+  text-align: center;
+  color: #5a5a5a;
+  pointer-events: none;
+}
+
+.promo a {
+  color: inherit;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  pointer-events: auto;
+  -webkit-user-select: text;
+  user-select: text;
+}
+
+.promo a:hover { color: var(--muted); }
+
+.app { padding-bottom: calc(max(var(--pad), env(safe-area-inset-bottom)) + var(--promo, 0px)); }

@@ -115,6 +115,14 @@ function dpadHeight() {
     return dpad.offsetHeight + DPAD_GAP;
 }
 
+// The small note pinned to the bottom of the page. The board leaves room for it.
+function promoHeight() {
+    var promo = document.getElementById("promo");
+    var height = promo ? promo.offsetHeight : 0;
+    document.documentElement.style.setProperty("--promo", height + "px");
+    return height;
+}
+
 // This fits a whole number of cells into whatever size window we get.
 function boardSize() {
     var pad = 24;
@@ -127,7 +135,7 @@ function boardSize() {
         availableWidth -= SIDEBAR_WIDTH;
     }
 
-    var availableHeight = window.innerHeight - pad * 2 - HUD_HEIGHT - dpadHeight();
+    var availableHeight = window.innerHeight - pad * 2 - HUD_HEIGHT - dpadHeight() - promoHeight();
     var cell = Math.floor(Math.min(availableWidth, availableHeight) / COLS);
 
     scl = constrain(cell, 8, MAX_CELL);
