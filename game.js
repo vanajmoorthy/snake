@@ -157,6 +157,11 @@ function onResize() {
     var size = boardSize();
     resizeCanvas(size, size);
 
+    // The high scores are always showing in the wide layout.
+    if (isWide()) {
+        Leaderboard.close();
+    }
+
     if (gridImage) {
         gridImage.remove();
         gridImage = null;

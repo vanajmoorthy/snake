@@ -41,6 +41,16 @@ function bindKeys() {
             key = key.toLowerCase();
         }
 
+        // While the high scores are open the game stays paused behind them,
+        // and Esc closes them.
+        if (Leaderboard.isOpen() && key !== "m") {
+            if (key === "Escape") {
+                Leaderboard.close();
+            }
+
+            return;
+        }
+
         if (directions[key]) {
             e.preventDefault();
             turn(directions[key][0], directions[key][1]);
@@ -63,12 +73,6 @@ function bindKeys() {
                 startGame();
             }
 
-            return;
-        }
-
-        // Esc closes the high scores and leaves the game paused.
-        if (key === "Escape" && Leaderboard.isOpen()) {
-            Leaderboard.close();
             return;
         }
 
@@ -139,7 +143,8 @@ function bindSwipes() {
             e.preventDefault();
         }
 
-        if (!start) {
+        // Scrolling the high scores shouldn't steer the snake.
+        if (!start || e.target.closest(".scores") || Leaderboard.isOpen()) {
             return;
         }
 
