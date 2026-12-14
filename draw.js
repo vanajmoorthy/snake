@@ -22,7 +22,9 @@ function drawGrid() {
 }
 
 function drawFood() {
-    if (food) {
+    if (food && foodFrom) {
+        drawRunningFood();
+    } else if (food) {
         drawFoodAt(food);
     }
 
@@ -30,6 +32,21 @@ function drawFood() {
     if (eatenFood && stepProgress() < 0.5) {
         drawFoodAt(eatenFood);
     }
+}
+
+// Food that just moved slides over from its last cell. Across an edge it
+// just shows up in the new one.
+function drawRunningFood() {
+    var amount = Math.min((playTime - foodMovedAt) / 150, 1);
+
+    if (Math.abs(food.x - foodFrom.x) + Math.abs(food.y - foodFrom.y) > 1) {
+        amount = 1;
+    }
+
+    drawFoodAt({
+        x: lerp(foodFrom.x, food.x, amount),
+        y: lerp(foodFrom.y, food.y, amount)
+    });
 }
 
 function drawFoodAt(cell) {

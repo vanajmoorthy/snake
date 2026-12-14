@@ -27,6 +27,8 @@ var SIX_SEVEN = 67;
 var INFINITY_AT = 45;
 var BOMBS_AT = 75;
 var BOMB_LIFETIME = 9000;
+var FOOD_RUNS_AT = 140;
+var FOOD_MOVE_TIME = 3000;
 
 var COLORS = {
     light: [46, 46, 46],
@@ -65,6 +67,9 @@ var bonusEndsAt = 0;
 var bonusSpan = BONUS_TIME;
 var bombs = [];
 var nextBombAt = 0;
+var nextFoodMoveAt = 0;
+var foodFrom = null;
+var foodMovedAt = 0;
 var sixSevenUntil = 0;
 var ghosts = 0;
 var ghostUntil = 0;
@@ -190,6 +195,7 @@ function newGame() {
     eatenFood = null;
     bonusEndsAt = 0;
     bombs = [];
+    foodFrom = null;
     sixSevenUntil = 0;
     ghosts = 0;
     ghostUntil = 0;
@@ -255,6 +261,8 @@ function freeCells(minDistanceFromHead) {
 
 function pickLocation() {
     food = null;
+    foodFrom = null;
+    nextFoodMoveAt = playTime + FOOD_MOVE_TIME;
 
     var cells = freeCells(0);
     if (cells.length > 0) {
@@ -443,6 +451,7 @@ function step() {
     updateMini();
     updateBonus();
     updateBombs();
+    moveFood();
 
     if (!food) {
         pickLocation();
@@ -531,6 +540,10 @@ function checkMilestones(before, after) {
         Effects.float(head.x, head.y, "bombs!", COLORS.snake);
     }
 
+    if (reached(FOOD_RUNS_AT)) {
+        Effects.float(head.x, head.y, "the food runs!", COLORS.food);
+    }
+
     if (after >= nextMiniAt) {
         nextMiniAt = nextMiniScore(after);
 
@@ -538,4 +551,70 @@ function checkMilestones(before, after) {
             spawnMini();
         }
     }
+}
+
+// From FOOD_RUNS_AT the food moves to a free cell next to it every few seconds.
+// It won't move somewhere the bombs have closed in on every side.
+function moveFood() {
+    if (s.count < FOOD_RUNS_AT || !food || playTime < nextFoodMoveAt) {
+        return;
+    }
+
+    nextFoodMoveAt = playTime + FOOD_MOVE_TIME;
+
+    var options = [];
+    var around = neighbours(food);
+
+    for (var i = 0; i < around.length; i++) {
+        var cell = around[i];
+
+        if (!isTaken(cell.x, cell.y) && !boxedIn(cell)) {
+            options.push(cell);
+        }
+    }
+
+    if (options.length > 0) {
+        foodFrom = food;
+        foodMovedAt = playTime;
+        food = random(options);
+    }
+}
+
+function boxedIn(cell) {
+    var around = neighbours(cell);
+
+    for (var i = 0; i < around.length; i++) {
+        if (!bombAt(around[i].x, around[i].y)) {
+            return false;
+        }
+    }
+
+    return true;
+}
+
+// The cells next to this one, going over the edges in infinity mode.
+function neighbours(cell) {
+    var around = [
+        { x: cell.x + 1, y: cell.y },
+        { x: cell.x - 1, y: cell.y },
+        { x: cell.x, y: cell.y + 1 },
+        { x: cell.x, y: cell.y - 1 }
+    ];
+
+    var cells = [];
+
+    for (var i = 0; i < around.length; i++) {
+        var next = around[i];
+
+        if (s.wrap) {
+            next.x = (next.x + COLS) % COLS;
+            next.y = (next.y + ROWS) % ROWS;
+        } else if (next.x < 0 || next.y < 0 || next.x >= COLS || next.y >= ROWS) {
+            continue;
+        }
+
+        cells.push(next);
+    }
+
+    return cells;
 }

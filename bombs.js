@@ -18,6 +18,11 @@ function updateBombs() {
     }
 
     var cells = freeCells(5);
+
+    if (s.count >= FOOD_RUNS_AT) {
+        cells = nearFood(cells);
+    }
+
     if (cells.length > 0) {
         var cell = random(cells);
 
@@ -30,4 +35,28 @@ function updateBombs() {
     }
 
     nextBombAt = playTime + random(2500, 5000);
+}
+
+// Once the food runs the bombs go a couple of cells away from it. They're never
+// right next to it, so they can't close it in.
+function nearFood(cells) {
+    if (!food) {
+        return cells;
+    }
+
+    var near = [];
+
+    for (var i = 0; i < cells.length; i++) {
+        var distance = cellDistance(cells[i], food);
+
+        if (distance >= 2 && distance <= 3) {
+            near.push(cells[i]);
+        }
+    }
+
+    if (near.length === 0) {
+        return cells;
+    }
+
+    return near;
 }
