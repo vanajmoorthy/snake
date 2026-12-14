@@ -15,6 +15,7 @@ var MINI_LIFETIME = 10000;
 // Tapping the ghost button takes longer than hitting Space, so touch screens get a bit more time.
 // The start screen copy in index.html says these numbers too.
 var GHOST_TIME = window.matchMedia("(pointer: coarse)").matches ? 3500 : 2500;
+var GHOST_PAIR_AT = 90;
 var TRAP_SIZE = 100;
 var BONUS_TIME = 12000;
 var BONUS_POINTS = 3;
@@ -65,7 +66,7 @@ var bonusSpan = BONUS_TIME;
 var bombs = [];
 var nextBombAt = 0;
 var sixSevenUntil = 0;
-var ghostReady = false;
+var ghosts = 0;
 var ghostUntil = 0;
 
 var ui = {};
@@ -77,6 +78,7 @@ function setup() {
     ui.pause = document.getElementById("pause-btn");
     ui.sound = document.getElementById("sound-btn");
     ui.ghost = document.getElementById("ghost-btn");
+    ui.ghostCount = document.getElementById("ghost-count");
     ui.overlay = document.getElementById("overlay");
     ui.finalScore = document.getElementById("final-score");
     ui.dieTitle = document.getElementById("die-title");
@@ -189,7 +191,7 @@ function newGame() {
     bonusEndsAt = 0;
     bombs = [];
     sixSevenUntil = 0;
-    ghostReady = false;
+    ghosts = 0;
     ghostUntil = 0;
 
     Effects.clear();

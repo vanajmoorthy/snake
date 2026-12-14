@@ -53,7 +53,7 @@
                 resetGame();
             }
 
-            ghostReady = true;
+            ghosts = Math.min(ghosts + 1, maxGhosts());
         }],
         ["reset", resetGame]
     ];

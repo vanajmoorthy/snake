@@ -407,6 +407,23 @@ kbd {
 #ghost-btn.is-active:disabled { opacity: 1; color: var(--ghost); }
 #ghost-btn.is-active svg { animation: throb 0.4s ease-in-out infinite alternate; }
 
+#ghost-btn { position: relative; }
+.ghost-count {
+  position: absolute;
+  top: 2px;
+  left: 24px;
+  min-width: 15px;
+  padding: 0 3px;
+  font-size: 10px;
+  font-weight: 700;
+  line-height: 15px;
+  text-align: center;
+  color: #111;
+  background: var(--ghost);
+  border-radius: 8px;
+}
+.ghost-count[hidden] { display: none; }
+
 /* d-pad: touch screens in the stacked layout get a pad under the board. */
 
 .dpad-wrap { display: none; }
