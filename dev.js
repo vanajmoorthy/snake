@@ -40,6 +40,9 @@
         ["59", function () { setScore(59); }],
         ["66", function () { setScore(66); }],
         ["74", function () { setScore(74); }],
+        ["89", function () { setScore(89); }],
+        ["119", function () { setScore(119); }],
+        ["139", function () { setScore(139); }],
         ["mini", spawnMini],
         ["mini 60s", function () {
             spawnMini();
