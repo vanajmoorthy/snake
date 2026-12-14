@@ -21,7 +21,7 @@ const SECONDS_BETWEEN_SAVES = 5;
 // A token will only work once and only if the game lasted at least
 // MIN_MS_PER_POINT for each point. Bonus rounds and catches score quickly, so
 // this has to stay well under what a fast real game gets.
-const MIN_MS_PER_POINT = 300;
+const MIN_MS_PER_POINT = 200;
 const MAX_GAME_HOURS = 6;
 
 // Catching the gold snake gives points and from 120 it also makes you
