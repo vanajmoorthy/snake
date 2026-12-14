@@ -11,6 +11,8 @@ import {
 const SCORES_KEY = "top";
 const RECENT_KEY = "recent";
 const BOARD_SIZE = 10;
+// More are kept than shown so deleting a score lets the next one move up.
+const KEPT_SIZE = 50;
 const MAX_NAME_LENGTH = 12;
 const MAX_BODY_BYTES = 1000;
 const SECONDS_BETWEEN_SAVES = 5;
@@ -104,6 +106,13 @@ function censorName(name) {
     }
 
     return name;
+}
+
+function isAdmin(req) {
+    const admin = process.env.ADMIN_SECRET;
+    const given = (req.headers.get("authorization") || "").replace(/^Bearer /, "");
+
+    return Boolean(admin) && sameText(given, admin);
 }
 
 function publicScores(scores) {
@@ -315,7 +324,7 @@ async function saveScore(store, entry) {
             scores = current.data;
         }
 
-        scores = scores.concat([entry]).sort(byScore).slice(0, BOARD_SIZE);
+        scores = scores.concat([entry]).sort(byScore).slice(0, KEPT_SIZE);
 
         let result;
         if (current) {
@@ -351,10 +360,7 @@ export default async function handler(req, context) {
 
     // You can remove a score by sending DELETE /api/scores?id=... with "Authorization: Bearer <ADMIN_SECRET>".
     if (req.method === "DELETE") {
-        const admin = process.env.ADMIN_SECRET;
-        const given = (req.headers.get("authorization") || "").replace(/^Bearer /, "");
-
-        if (!admin || !sameText(given, admin)) {
+        if (!isAdmin(req)) {
             return reply({ error: "Not allowed" }, 403);
         }
 
@@ -362,9 +368,16 @@ export default async function handler(req, context) {
         return reply({ removed: removed }, removed ? 200 : 404);
     }
 
+    // Only the top BOARD_SIZE are shown. With the admin secret you get every
+    // kept score, so you can delete ones that aren't on the board yet.
     if (req.method === "GET") {
-        const scores = await store.get(SCORES_KEY, { type: "json" });
-        return reply({ scores: publicScores(scores || []) });
+        const scores = (await store.get(SCORES_KEY, { type: "json" })) || [];
+
+        if (isAdmin(req)) {
+            return reply({ scores: publicScores(scores) });
+        }
+
+        return reply({ scores: publicScores(scores.slice(0, BOARD_SIZE)) });
     }
 
     if (req.method !== "POST") {
@@ -431,12 +444,12 @@ export default async function handler(req, context) {
 
     let rank = null;
     let id = null;
-    if (index !== -1) {
+    if (index !== -1 && index < BOARD_SIZE) {
         rank = index + 1;
         id = entry.id;
     }
 
-    return reply({ scores: publicScores(scores), rank: rank, id: id });
+    return reply({ scores: publicScores(scores.slice(0, BOARD_SIZE)), rank: rank, id: id });
 }
 
 export const config = {
