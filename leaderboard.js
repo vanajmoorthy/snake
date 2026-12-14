@@ -106,10 +106,8 @@ var Leaderboard = (function () {
 
     // The server sends a signed token when a game starts and needs to receive it
     // back when the score is sent. So a score can't be saved unless you've played.
-    // The list is reloaded too so it's fresh when the game ends.
     function onGameStart() {
         gameToken = null;
-        load();
 
         request({ method: "POST", url: API + "/start" })
             .then(function (data) {
@@ -126,16 +124,21 @@ var Leaderboard = (function () {
         gameToken = null;
         result.textContent = "";
         setFormEnabled(true);
-        form.hidden = !qualifies(score);
-        load();
+        form.hidden = true;
 
-        // Prevent the keyboard from popping up on phones, it covers the board.
-        var isTouch = window.matchMedia("(pointer: coarse)").matches;
+        // The list is reloaded first so the form only shows if the score still
+        // makes it on.
+        load().then(function () {
+            form.hidden = !qualifies(score);
 
-        if (!form.hidden && !isTouch) {
-            nameInput.focus();
-            nameInput.select();
-        }
+            // Prevent the keyboard from popping up on phones, it covers the board.
+            var isTouch = window.matchMedia("(pointer: coarse)").matches;
+
+            if (!form.hidden && !isTouch) {
+                nameInput.focus();
+                nameInput.select();
+            }
+        });
     }
 
     function onSaved(data) {
