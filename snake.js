@@ -21,6 +21,7 @@ function Snake(cols, rows) {
 
         this.turned = false;
         this.late = false;
+        this.snap = null;
 
         // These are only used to draw the snake sliding between cells.
         this.prevTail = { x: 0, y: y };
@@ -54,6 +55,7 @@ function Snake(cols, rows) {
         // cell still counts for this cell, as long as nothing turned there.
         // The head snaps round the corner instead of carrying on a cell.
         if (this.late && this.turns.length === 1) {
+            this.snap = { corner: this.head(), old: this.direction, steps: 0 };
             this.direction = this.turns.shift();
             this.late = false;
         }
@@ -108,6 +110,10 @@ function Snake(cols, rows) {
         this.takeTurn();
         this.turned = false;
         this.late = false;
+
+        if (this.snap && ++this.snap.steps > 2) {
+            this.snap = null;
+        }
 
         var head = this.head();
         var next = {
