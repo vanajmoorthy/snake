@@ -412,16 +412,33 @@ kbd {
 
 @media not all and (min-aspect-ratio: 5/4) and (min-width: 640px) {
   @media (pointer: coarse) {
+    /* The column fills the height, and whatever's left over is shared evenly: a third above
+       the score bar, and the rest either side of the pad, so the gap between the board and
+       the pad matches the gap between the pad and the note below it. */
     .game {
+      flex: 1;
       display: flex;
       flex-direction: column;
       align-items: center;
     }
 
+    .game > * { flex-shrink: 0; }
+
+    .game::before {
+      content: "";
+      flex: 1 1 auto;
+    }
+
     .dpad-wrap {
+      flex: 2 1 auto;
       display: grid;
       place-items: center;
-      padding: 16px 0 0; /* keep in step with DPAD_GAP in game.js */
+      padding: 16px 0; /* game.js reads this to leave room */
+    }
+
+    /* Short phones need every pixel for the board, so the minimum gaps shrink. */
+    @media (max-height: 700px) {
+      .dpad-wrap { padding: 8px 0; }
     }
   }
 }
@@ -434,9 +451,9 @@ body[data-state="dead"] .dpad { opacity: 0.4; }
   position: absolute;
   left: 0;
   right: 0;
-  bottom: max(4px, env(safe-area-inset-bottom));
+  bottom: env(safe-area-inset-bottom);
   margin: 0;
-  padding: 0 12px;
+  padding: 0 12px 14px; /* counted in its height, so the board leaves room for it too */
   font-size: 11px;
   line-height: 16px;
   text-align: center;
@@ -455,4 +472,13 @@ body[data-state="dead"] .dpad { opacity: 0.4; }
 
 .promo a:hover { color: var(--muted); }
 
-.app { padding-bottom: calc(max(var(--pad), env(safe-area-inset-bottom)) + var(--promo, 0px)); }
+@media (pointer: coarse) and (max-height: 700px) {
+  .promo { padding-bottom: 8px; }
+}
+
+/* Keeps it to three lines on the narrowest phones, so the board doesn't lose a size. */
+@media (max-width: 359px) {
+  .promo { padding-left: 6px; padding-right: 6px; letter-spacing: -0.02em; }
+}
+
+.app { padding-bottom: calc(env(safe-area-inset-bottom) + var(--promo, 0px)); } /* the note's own padding is the margin */

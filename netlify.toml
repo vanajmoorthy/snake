@@ -8,6 +8,26 @@
 [build.environment]
   NODE_VERSION = "22"
 
+# vanaj.io/snake/* is a rewrite to this site, so any redirect this site sends with a path like
+# /old-school drops the /snake part and lands on vanaj.io's own 404. Pages here are linked
+# without .html and served by rewrites, which never send the browser anywhere.
+[build.processing.html]
+  pretty_urls = false
+
+[[redirects]]
+  from = "/old-school"
+  to = "/old-school.html"
+  status = 200
+  force = true
+
+# Netlify can treat /old-school/ like /old-school, which serves the page one folder down. This
+# lets its relative links still find their files then. It isn't forced, so real files in
+# old-school/ are served as they are.
+[[redirects]]
+  from = "/old-school/*"
+  to = "/:splat"
+  status = 200
+
 # Everything gets served from this site with no third-party scripts or fonts or images.
 [[headers]]
   for = "/*"

@@ -3,7 +3,6 @@ var ROWS = 21;
 var MAX_CELL = 34;
 var HUD_HEIGHT = 52;
 var SIDEBAR_WIDTH = 260;
-var DPAD_GAP = 16;
 
 var START_SPEED = 6.5;
 var MAX_SPEED = 9.5;
@@ -106,13 +105,15 @@ function isWide() {
 }
 
 // The d-pad only shows on touch screens in the stacked layout. When it's hidden this is 0.
+// The space kept above and below it comes from .dpad-wrap's padding in the CSS.
 function dpadHeight() {
     var dpad = document.getElementById("dpad");
     if (!dpad.offsetHeight) {
         return 0;
     }
 
-    return dpad.offsetHeight + DPAD_GAP;
+    var wrap = getComputedStyle(dpad.parentElement);
+    return dpad.offsetHeight + parseFloat(wrap.paddingTop) + parseFloat(wrap.paddingBottom);
 }
 
 // The small note pinned to the bottom of the page. The board leaves room for it.
@@ -135,7 +136,8 @@ function boardSize() {
         availableWidth -= SIDEBAR_WIDTH;
     }
 
-    var availableHeight = window.innerHeight - pad * 2 - HUD_HEIGHT - dpadHeight() - promoHeight();
+    // Padding at the top only: at the bottom the note's own padding keeps the gap.
+    var availableHeight = window.innerHeight - pad - HUD_HEIGHT - dpadHeight() - promoHeight();
     var cell = Math.floor(Math.min(availableWidth, availableHeight) / COLS);
 
     scl = constrain(cell, 8, MAX_CELL);
