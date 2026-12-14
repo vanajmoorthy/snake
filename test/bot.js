@@ -14,6 +14,7 @@ function runBotTest(options) {
 
     var report = { problems: [], games: [], events: {} };
     var frame = 0;
+    var lastFood = null;
     var lastHead = null;
     var lastMini = null;
 
@@ -227,6 +228,17 @@ function runBotTest(options) {
             }
         }
 
+        // Food that wasn't eaten only ever moves to the cell next to it.
+        if (food && lastFood && food !== lastFood && eatenFood !== lastFood) {
+            if (cellDistance(food, lastFood) !== 1) {
+                problem(where + "the food jumped from " + lastFood.x + "," + lastFood.y + " to " + food.x + "," + food.y);
+            }
+
+            count("food moved");
+        }
+
+        lastFood = food;
+
         if (ghosts > maxGhosts()) {
             problem(where + "holding too many ghosts");
         }
@@ -281,7 +293,6 @@ function runBotTest(options) {
     // Wrap every function the game calls by name, so the bot can count events.
     function watchEvents() {
         var realCatch = window.catchMini;
-        var realMoveFood = window.moveFood;
         var realSpawn = window.spawnMini;
 
         window.catchMini = function (label) {
@@ -298,15 +309,6 @@ function runBotTest(options) {
             }
         };
 
-        window.moveFood = function () {
-            var before = food;
-            realMoveFood();
-
-            if (before && food !== before) {
-                count("food moved");
-            }
-        };
-
         window.spawnMini = function () {
             realSpawn();
 
@@ -317,7 +319,6 @@ function runBotTest(options) {
 
         return function () {
             window.catchMini = realCatch;
-            window.moveFood = realMoveFood;
             window.spawnMini = realSpawn;
         };
     }
@@ -325,6 +326,7 @@ function runBotTest(options) {
     function playGame(startScore) {
         newGame();
         setState("playing");
+        lastFood = null;
         lastHead = null;
         lastMini = null;
 
