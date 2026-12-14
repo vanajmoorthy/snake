@@ -154,8 +154,7 @@ function bindSwipes() {
             e.preventDefault();
         }
 
-        // Scrolling the high scores shouldn't steer the snake.
-        if (!start || e.target.closest(".scores") || Leaderboard.isOpen()) {
+        if (!start) {
             return;
         }
 
