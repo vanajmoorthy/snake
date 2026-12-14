@@ -209,7 +209,7 @@ input {
 /* high scores */
 
 .scores {
-  width: 236px;
+  width: 280px;
   height: var(--board);
   display: flex;
   flex-direction: column;
@@ -237,9 +237,15 @@ input {
 }
 .scores li:first-child .pts { color: var(--blue); }
 .scores li.mine .name { color: var(--red); }
+.scores li.empty .name,
+.scores li.empty .pts { color: var(--muted); }
 .scores .rank { color: var(--muted); width: 2ch; text-align: right; }
 .scores .name { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .scores .hint { margin: 12px 0 0; }
+
+.tips { display: none; margin-top: 24px; color: var(--muted); font-size: 12px; line-height: 1.45; flex-shrink: 0; }
+.tips p { margin: 14px 0 0; }
+.tips kbd { margin: 0 1px; font-size: 11px; }
 
 /* On narrow or portrait screens high scores will sit behind a button and open as a sheet over the board. */
 @media not all and (min-aspect-ratio: 5/4) and (min-width: 640px) {
@@ -272,8 +278,13 @@ input {
   #scores-close { display: grid; }
 }
 
+/* On wide screens the instructions sit under the high scores instead of on the board. */
 @media (min-aspect-ratio: 5/4) and (min-width: 640px) {
   #board-btn { display: none; }
+  .tips { display: block; }
+  .card .rules { display: none; }
+  .scores li,
+  .scores .hint { font-size: 12px; }
 }
 
 /* sound */
