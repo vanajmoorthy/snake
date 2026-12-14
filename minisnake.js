@@ -51,7 +51,7 @@ function MiniSnake(x, y, cols, rows) {
         return !isBlocked(cell.x, cell.y) && !this.occupies(cell.x, cell.y);
     };
 
-    // isBlocked says which cells are off limits like the player and the food.
+    // isBlocked says which cells are off limits, which is just the player.
     // chaser is the player's head so it can run away from it.
     this.move = function (isBlocked, chaser) {
         var head = this.head();

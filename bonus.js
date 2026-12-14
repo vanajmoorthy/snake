@@ -55,8 +55,9 @@ function updateMini(elapsed) {
     while (miniTimer >= stepTime()) {
         miniTimer -= stepTime();
 
+        // Only your body is in its way. It slides over food and bombs.
         mini.move(function (x, y) {
-            return s.occupies(x, y) || isFood(x, y) || bombAt(x, y);
+            return s.occupies(x, y);
         }, s.head());
 
         if (miniTrapped()) {
