@@ -207,10 +207,6 @@ function newGame() {
     updateScore();
 }
 
-function isFood(x, y) {
-    return food && food.x === x && food.y === y;
-}
-
 function bombAt(x, y) {
     for (var i = 0; i < bombs.length; i++) {
         if (bombs[i].x === x && bombs[i].y === y) {
@@ -242,6 +238,33 @@ function cellDistance(a, b) {
     return dx + dy;
 }
 
+// The cells next to this one, going over the edges in infinity mode.
+function neighbours(cell) {
+    var around = [
+        { x: cell.x + 1, y: cell.y },
+        { x: cell.x - 1, y: cell.y },
+        { x: cell.x, y: cell.y + 1 },
+        { x: cell.x, y: cell.y - 1 }
+    ];
+
+    var cells = [];
+
+    for (var i = 0; i < around.length; i++) {
+        var next = around[i];
+
+        if (s.wrap) {
+            next.x = (next.x + COLS) % COLS;
+            next.y = (next.y + ROWS) % ROWS;
+        } else if (next.x < 0 || next.y < 0 || next.x >= COLS || next.y >= ROWS) {
+            continue;
+        }
+
+        cells.push(next);
+    }
+
+    return cells;
+}
+
 function freeCells(minDistanceFromHead) {
     var head = s.head();
     var cells = [];
@@ -257,24 +280,6 @@ function freeCells(minDistanceFromHead) {
     }
 
     return cells;
-}
-
-function pickLocation() {
-    food = null;
-    foodFrom = null;
-    nextFoodMoveAt = playTime + FOOD_MOVE_TIME;
-
-    var cells = freeCells(0);
-    if (cells.length > 0) {
-        food = random(cells);
-        return;
-    }
-
-    // If the mini snake is on the last free cells the food goes under its tail,
-    // which moves off it next. If bombs are on them it waits for one to go.
-    if (mini) {
-        food = { x: mini.body[0].x, y: mini.body[0].y };
-    }
 }
 
 function setState(next) {
@@ -551,70 +556,4 @@ function checkMilestones(before, after) {
             spawnMini();
         }
     }
-}
-
-// From FOOD_RUNS_AT the food moves to a free cell next to it every few seconds.
-// It won't move somewhere the bombs have closed in on every side.
-function moveFood() {
-    if (s.count < FOOD_RUNS_AT || !food || playTime < nextFoodMoveAt) {
-        return;
-    }
-
-    nextFoodMoveAt = playTime + FOOD_MOVE_TIME;
-
-    var options = [];
-    var around = neighbours(food);
-
-    for (var i = 0; i < around.length; i++) {
-        var cell = around[i];
-
-        if (!isTaken(cell.x, cell.y) && !boxedIn(cell)) {
-            options.push(cell);
-        }
-    }
-
-    if (options.length > 0) {
-        foodFrom = food;
-        foodMovedAt = playTime;
-        food = random(options);
-    }
-}
-
-function boxedIn(cell) {
-    var around = neighbours(cell);
-
-    for (var i = 0; i < around.length; i++) {
-        if (!bombAt(around[i].x, around[i].y)) {
-            return false;
-        }
-    }
-
-    return true;
-}
-
-// The cells next to this one, going over the edges in infinity mode.
-function neighbours(cell) {
-    var around = [
-        { x: cell.x + 1, y: cell.y },
-        { x: cell.x - 1, y: cell.y },
-        { x: cell.x, y: cell.y + 1 },
-        { x: cell.x, y: cell.y - 1 }
-    ];
-
-    var cells = [];
-
-    for (var i = 0; i < around.length; i++) {
-        var next = around[i];
-
-        if (s.wrap) {
-            next.x = (next.x + COLS) % COLS;
-            next.y = (next.y + ROWS) % ROWS;
-        } else if (next.x < 0 || next.y < 0 || next.x >= COLS || next.y >= ROWS) {
-            continue;
-        }
-
-        cells.push(next);
-    }
-
-    return cells;
 }
