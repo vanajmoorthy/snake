@@ -1,8 +1,23 @@
-/* The little "modern / old school" dropdown at the top of the page. */
+/* The little "modern / old school" dropdown at the top of the page. Pages keep --mode-room
+   clear above their content so it never sits on top of anything. */
+
+:root {
+  --mode-top: max(14px, calc(env(safe-area-inset-top) + 6px));
+  --mode-room: calc(var(--mode-top) + 22px + 14px); /* its top, its height, then a gap */
+}
+
+@media (max-width: 499px) {
+  :root { --mode-top: max(8px, calc(env(safe-area-inset-top) + 4px)); }
+}
+
+/* Short phones need every pixel for the board, so the gap below it is smaller there. */
+@media (max-height: 700px) {
+  :root { --mode-room: calc(var(--mode-top) + 22px + 8px); }
+}
 
 .mode {
   position: fixed;
-  top: max(4px, env(safe-area-inset-top));
+  top: var(--mode-top);
   left: 50%;
   transform: translateX(-50%);
   z-index: 20;

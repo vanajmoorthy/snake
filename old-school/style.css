@@ -4,7 +4,7 @@
 :root {
   --bg: #161616;
   --text: #ededed;
-  --size: min(691px, calc(100vw - 48px), calc(100dvh - 80px));
+  --size: min(691px, calc(100vw - 48px), calc(100dvh - var(--mode-room) * 2));
   color-scheme: dark;
 }
 
@@ -29,6 +29,7 @@ body {
 
 .app {
   height: 100%;
+  padding-top: var(--mode-room); /* clear of the version dropdown */
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -54,16 +55,13 @@ button { font: inherit; cursor: pointer; }
 
 .dpad-wrap { display: none; }
 
+/* On touch screens the board takes what's left after the dropdown, the pad and its gaps. */
 @media (pointer: coarse) {
-  :root { --size: min(691px, calc(100vw - 12px), calc(100dvh - 250px)); }
+  :root { --size: min(691px, calc(100vw - 12px), calc(100dvh - var(--mode-room) - var(--dpad-size) - 16px - 12px)); }
 
   .dpad-wrap {
     display: grid;
     place-items: center;
     padding-top: 16px;
   }
-}
-
-@media (pointer: coarse) and (max-height: 600px) {
-  :root { --size: min(691px, calc(100vw - 12px), calc(100dvh - 210px)); }
 }

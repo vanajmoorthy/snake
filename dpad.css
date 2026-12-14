@@ -2,25 +2,31 @@
    screen that works as a joystick. Pages that use it set --bg and how .dpad-wrap is laid out.
    The green belongs to the CRT and its chevrons only. */
 
-.dpad {
+:root {
   /* Keys stay at 44px or more, Apple's minimum tap size, even though the chevrons drawn in
-     them are smaller. The pad keeps a fixed size because game.js measures it to fit the board. */
-  --key: 50px;
-  --screen: 110px;
-  --phosphor: #5dff8f;
-  --phosphor-dim: #45d877;
-  display: grid;
-  grid-template-columns: var(--key) var(--screen) var(--key);
-  grid-template-rows: var(--key) var(--screen) var(--key);
-  gap: 4px;
+     them are smaller. The pad keeps a fixed size because the pages measure it to fit the
+     board; --dpad-size is its full width and height for pages that size things in CSS. */
+  --dpad-key: 50px;
+  --dpad-screen: 110px;
+  --dpad-gap: 4px;
+  --dpad-size: calc(var(--dpad-key) * 2 + var(--dpad-screen) + var(--dpad-gap) * 2);
 }
 
 @media (max-height: 700px) {
-  .dpad { --key: 48px; --screen: 72px; }
+  :root { --dpad-key: 48px; --dpad-screen: 72px; }
 }
 
 @media (max-height: 600px) {
-  .dpad { --key: 44px; --screen: 50px; gap: 2px; }
+  :root { --dpad-key: 44px; --dpad-screen: 50px; --dpad-gap: 2px; }
+}
+
+.dpad {
+  --phosphor: #5dff8f;
+  --phosphor-dim: #45d877;
+  display: grid;
+  grid-template-columns: var(--dpad-key) var(--dpad-screen) var(--dpad-key);
+  grid-template-rows: var(--dpad-key) var(--dpad-screen) var(--dpad-key);
+  gap: var(--dpad-gap);
 }
 
 /* Keys: just a chevron, no box. */

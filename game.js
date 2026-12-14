@@ -136,8 +136,10 @@ function boardSize() {
         availableWidth -= SIDEBAR_WIDTH;
     }
 
-    // Padding at the top only: at the bottom the note's own padding keeps the gap.
-    var availableHeight = window.innerHeight - pad - HUD_HEIGHT - dpadHeight() - promoHeight();
+    // The top is kept clear of the version dropdown. At the bottom the note's own padding
+    // keeps the gap.
+    var top = parseFloat(getComputedStyle(document.querySelector(".app")).paddingTop) || pad;
+    var availableHeight = window.innerHeight - top - HUD_HEIGHT - dpadHeight() - promoHeight();
     var cell = Math.floor(Math.min(availableWidth, availableHeight) / COLS);
 
     scl = constrain(cell, 8, MAX_CELL);

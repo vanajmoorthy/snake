@@ -42,6 +42,7 @@ body {
   justify-content: center;
   gap: 24px;
   padding: max(var(--pad), env(safe-area-inset-top)) var(--pad) max(var(--pad), env(safe-area-inset-bottom));
+  padding-top: max(var(--pad), var(--mode-room)); /* clear of the version dropdown */
 }
 
 @media (max-width: 499px) {
@@ -438,7 +439,7 @@ kbd {
 
     /* Short phones need every pixel for the board, so the minimum gaps shrink. */
     @media (max-height: 700px) {
-      .dpad-wrap { padding: 8px 0; }
+      .dpad-wrap { padding: 4px 0; }
     }
   }
 }
@@ -473,7 +474,7 @@ body[data-state="dead"] .dpad { opacity: 0.4; }
 .promo a:hover { color: var(--muted); }
 
 @media (pointer: coarse) and (max-height: 700px) {
-  .promo { padding-bottom: 8px; }
+  .promo { padding-bottom: 6px; }
 }
 
 /* Keeps it to three lines on the narrowest phones, so the board doesn't lose a size. */
