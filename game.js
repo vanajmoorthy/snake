@@ -4,10 +4,10 @@ var MAX_CELL = 34;
 var HUD_HEIGHT = 52;
 var SIDEBAR_WIDTH = 260;
 
+// Speeds are in moves per second.
 var START_SPEED = 7;
 var MAX_SPEED = 10;
 var TOP_SPEED_AT = 100;
-// After that it keeps creeping up, slower, until LAST_SPEED at LAST_SPEED_AT foods.
 var LAST_SPEED = 12;
 var LAST_SPEED_AT = 200;
 
@@ -194,10 +194,14 @@ function newGame() {
     foodsEaten = 0;
     nextMiniAt = nextMiniScore(0);
     mini = null;
+    miniEndsAt = 0;
     eatenFood = null;
     bonusEndsAt = 0;
+    bonusSpan = BONUS_TIME;
     bombs = [];
+    nextBombAt = 0;
     foodFrom = null;
+    foodMovedAt = 0;
     sixSevenUntil = 0;
     ghosts = 0;
     ghostUntil = 0;
@@ -418,7 +422,8 @@ function draw() {
 }
 
 // Speed goes up by the same amount with each food until it reaches MAX_SPEED
-// after TOP_SPEED_AT foods and stays there.
+// after TOP_SPEED_AT foods. After that it keeps going up more slowly until it
+// reaches LAST_SPEED after LAST_SPEED_AT foods and stays there.
 function stepTime() {
     var progress = Math.min(foodsEaten / TOP_SPEED_AT, 1);
     var movesPerSecond = START_SPEED + (MAX_SPEED - START_SPEED) * progress;
@@ -563,4 +568,9 @@ function checkMilestones(before, after) {
             spawnMini();
         }
     }
+}
+
+function setInfinityLook(on) {
+    document.body.classList.toggle("infinity", on);
+    document.getElementById("badge-infinity").hidden = !on;
 }

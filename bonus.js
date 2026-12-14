@@ -133,6 +133,7 @@ function catchMini(label) {
 
     mini = null;
     earnGhost(head.x, head.y);
+
     // Catching another one during a bonus round adds to the time left.
     bonusEndsAt = Math.max(bonusEndsAt, playTime) + BONUS_TIME;
     bonusSpan = bonusEndsAt - playTime;
@@ -153,6 +154,8 @@ function catchMini(label) {
     setBonusLook(true);
     Sound.startMusic();
 
+    // Reading offsetWidth in between makes the browser start the animation
+    // again, even if it's still running from the last catch.
     ui.board.classList.remove("pop");
     void ui.board.offsetWidth;
     ui.board.classList.add("pop");
@@ -190,9 +193,4 @@ function updateBonusBar() {
 function setBonusLook(on) {
     document.body.classList.toggle("bonus", on);
     document.getElementById("badge-bonus").hidden = !on;
-}
-
-function setInfinityLook(on) {
-    document.body.classList.toggle("infinity", on);
-    document.getElementById("badge-infinity").hidden = !on;
 }

@@ -50,8 +50,7 @@ function MiniSnake(x, y, cols, rows) {
 
     // It picks its next direction half way through a move, like the player's
     // turns, so it turns in the middle of a cell. isBlocked says which cells
-    // are off limits, which is just the player. chaser is the player's head
-    // so it can run away from it.
+    // are off limits. chaser is the player's head so it can run away from it.
     this.plan = function (isBlocked, chaser) {
         if (this.planned) {
             return;
