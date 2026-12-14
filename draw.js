@@ -35,18 +35,42 @@ function drawFood() {
 }
 
 // Food that just moved slides over from its last cell. Across an edge it
-// just shows up in the new one.
+// slides off one side and back on at the other, so it's drawn on both.
 function drawRunningFood() {
     var amount = Math.min((playTime - foodMovedAt) / 150, 1);
+    var dx = food.x - foodFrom.x;
+    var dy = food.y - foodFrom.y;
 
-    if (Math.abs(food.x - foodFrom.x) + Math.abs(food.y - foodFrom.y) > 1) {
-        amount = 1;
+    if (Math.abs(dx) > 1) {
+        dx = -Math.sign(dx);
     }
 
-    drawFoodAt({
-        x: lerp(foodFrom.x, food.x, amount),
-        y: lerp(foodFrom.y, food.y, amount)
-    });
+    if (Math.abs(dy) > 1) {
+        dy = -Math.sign(dy);
+    }
+
+    var x = foodFrom.x + dx * amount;
+    var y = foodFrom.y + dy * amount;
+
+    var xs = [x];
+    if (x < 0) {
+        xs.push(x + COLS);
+    } else if (x > COLS - 1) {
+        xs.push(x - COLS);
+    }
+
+    var ys = [y];
+    if (y < 0) {
+        ys.push(y + ROWS);
+    } else if (y > ROWS - 1) {
+        ys.push(y - ROWS);
+    }
+
+    for (var i = 0; i < xs.length; i++) {
+        for (var j = 0; j < ys.length; j++) {
+            drawFoodAt({ x: xs[i], y: ys[j] });
+        }
+    }
 }
 
 function drawFoodAt(cell) {
