@@ -30,7 +30,10 @@ var Sound = (function () {
             noise = makeNoise();
         }
 
-        if (ctx.state === "suspended") {
+        // iOS Safari also has "interrupted", after locking the phone, switching apps or a call,
+        // and it stays there until something resumes it, so anything that isn't running gets
+        // resumed on the next tap or key.
+        if (ctx.state !== "running" && ctx.state !== "closed") {
             ctx.resume();
         }
     }

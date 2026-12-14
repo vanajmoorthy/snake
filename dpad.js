@@ -121,7 +121,8 @@ function bindStick() {
 
 // Turns a held finger's movement into turns. The snake can only ever turn sideways to the way
 // it's going, so only the sideways part of the movement can turn it:
-// - A sideways move of `nudge` px turns, even if the finger also drifts forwards on the way.
+// - A sideways move of `nudge` px turns if it's more sideways than forwards. Just after a turn
+//   it has to be clearly sideways, because the flick follows through and curls.
 // - Only the last `recent` ms of movement count, so a thumb slowly creeping never turns.
 // - Thumbs rest somewhere, and after a flick they drift back there. That drift is often
 //   sideways to the new heading (after a quick U-turn it points straight back into your own
@@ -133,14 +134,16 @@ function bindStick() {
 // against a point that follows it on a square leash, so it comes off the edge the moment you
 // change direction.
 function makeSteer(opts) {
-    var nudge = 9;
-    var recent = 450;
+    var nudge = 12;
+    var recent = 300;
     var past = 3;
+    var through = 250; // ms after a turn while the thumb is still following through
     var still = 40; // px per second: slower than this the thumb counts as resting
     var settle = 250; // how quickly the resting point moves to where the thumb stays
     var path = []; // finger positions since the last turn, only the recent ones
     var rest = null;
     var knob = null;
+    var turned = -Infinity; // when the last turn was taken
 
     function follow(p, last) {
         var dt = p.t - last.t;
@@ -197,7 +200,10 @@ function makeSteer(opts) {
         var turns;
 
         if (ahead >= 0) {
-            turns = amount >= ahead * 0.5 && (!returning || beyond >= past);
+            // Sideways has to beat forwards. Straight after a turn the flick carries on and
+            // curls as the thumb pivots, so then it has to clearly beat it.
+            var lead = p.t - turned < through ? 2 : 1;
+            turns = amount >= ahead * lead && (!returning || beyond >= past);
         } else if (returning) {
             turns = amount >= -ahead * 1.5 && beyond >= past;
         } else {
@@ -209,6 +215,7 @@ function makeSteer(opts) {
         }
 
         path = [p];
+        turned = p.t;
         if (alongX) {
             opts.turn(0, sign);
         } else {
@@ -238,6 +245,7 @@ function makeSteer(opts) {
             path = [];
             rest = null;
             knob = null;
+            turned = -Infinity;
         },
 
         // Where the finger is from the point the dot is measured from.

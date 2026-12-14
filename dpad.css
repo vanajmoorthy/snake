@@ -5,18 +5,22 @@
 .dpad {
   /* Keys stay at 44px or more, Apple's minimum tap size, even though the chevrons drawn in
      them are smaller. The pad keeps a fixed size because game.js measures it to fit the board. */
-  --key: 48px;
-  --screen: 66px;
+  --key: 50px;
+  --screen: 84px;
   --phosphor: #5dff8f;
   --phosphor-dim: #45d877;
   display: grid;
   grid-template-columns: var(--key) var(--screen) var(--key);
   grid-template-rows: var(--key) var(--screen) var(--key);
-  gap: 2px;
+  gap: 4px;
+}
+
+@media (max-height: 700px) {
+  .dpad { --key: 48px; --screen: 72px; }
 }
 
 @media (max-height: 600px) {
-  .dpad { --key: 44px; --screen: 50px; }
+  .dpad { --key: 44px; --screen: 50px; gap: 2px; }
 }
 
 /* Keys: just a chevron, no box. */
