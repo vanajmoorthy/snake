@@ -1,7 +1,9 @@
 // This draws confetti and floating "+3" style text on top of the board.
 // Positions are in grid cells so they stay correct when the board is resized.
+// Speeds and lifetimes are counted in 60fps frames.
 var Effects = (function () {
-    var MAX_CONFETTI = 220;
+    var MAX_CONFETTI = 120;
+    var FRAME = 1000 / 60;
 
     var CONFETTI_COLORS = [
         [255, 196, 40],
@@ -22,16 +24,16 @@ var Effects = (function () {
             }
 
             var angle = random(TWO_PI);
-            var speed = random(0.05, 0.35);
+            var speed = random(0.04, 0.25);
 
             confetti.push({
                 x: cellX + 0.5,
                 y: cellY + 0.5,
                 vx: Math.cos(angle) * speed,
                 vy: Math.sin(angle) * speed - 0.15,
-                size: random(0.15, 0.3),
+                size: random(0.12, 0.22),
                 color: random(CONFETTI_COLORS),
-                life: random(40, 80)
+                life: random(30, 55)
             });
         }
     }
@@ -43,7 +45,7 @@ var Effects = (function () {
             text: text,
             color: color,
             big: big,
-            life: 60
+            life: 50
         });
     }
 
@@ -52,24 +54,28 @@ var Effects = (function () {
         floaters = [];
     }
 
-    function draw(scl) {
+    // elapsed is how many ms of game time passed since the last frame, so
+    // everything stops while the game is paused.
+    function draw(scl, elapsed) {
+        var frames = Math.min(elapsed, 100) / FRAME;
+
         noStroke();
 
         for (var i = confetti.length - 1; i >= 0; i--) {
             var bit = confetti[i];
 
-            bit.x += bit.vx;
-            bit.y += bit.vy;
-            bit.vy += 0.012;
-            bit.vx *= 0.98;
-            bit.life--;
+            bit.x += bit.vx * frames;
+            bit.y += bit.vy * frames;
+            bit.vy += 0.012 * frames;
+            bit.vx *= Math.pow(0.98, frames);
+            bit.life -= frames;
 
             if (bit.life <= 0) {
                 confetti.splice(i, 1);
                 continue;
             }
 
-            var alpha = Math.min(255, bit.life * 8);
+            var alpha = Math.min(200, bit.life * 8);
             fill(bit.color[0], bit.color[1], bit.color[2], alpha);
             rect(bit.x * scl, bit.y * scl, bit.size * scl, bit.size * scl * 0.6);
         }
@@ -80,15 +86,15 @@ var Effects = (function () {
         for (var j = floaters.length - 1; j >= 0; j--) {
             var floater = floaters[j];
 
-            floater.y -= 0.025;
-            floater.life--;
+            floater.y -= 0.025 * frames;
+            floater.life -= frames;
 
             if (floater.life <= 0) {
                 floaters.splice(j, 1);
                 continue;
             }
 
-            var size = floater.big ? scl * 1.6 : scl * 0.7;
+            var size = floater.big ? scl * 1.3 : scl * 0.55;
             var fade = Math.min(255, floater.life * 10);
 
             textSize(size);
@@ -98,7 +104,7 @@ var Effects = (function () {
             var x = constrain(floater.x * scl, halfWidth, width - halfWidth);
             var y = constrain(floater.y * scl, size / 2 + 4, height - size / 2 - 4);
 
-            fill(0, 0, 0, fade * 0.5);
+            fill(0, 0, 0, fade * 0.4);
             text(floater.text, x + 2, y + 2);
             fill(floater.color[0], floater.color[1], floater.color[2], fade);
             text(floater.text, x, y);

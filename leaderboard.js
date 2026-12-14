@@ -6,7 +6,7 @@ var Leaderboard = (function () {
     var SIZE = 10;
 
     var scores = null;
-    var myId = localStorage.getItem("snake.lastId");
+    var myId = Store.get("snake.lastId");
     var pendingScore = 0;
     var gameToken = null;
     var pendingToken = null;
@@ -20,7 +20,7 @@ var Leaderboard = (function () {
     var saveButton = document.getElementById("name-save");
     var result = document.getElementById("save-result");
 
-    nameInput.value = localStorage.getItem("snake.name") || "";
+    nameInput.value = Store.get("snake.name") || "";
 
     function makeCell(className, text) {
         var span = document.createElement("span");
@@ -124,15 +124,26 @@ var Leaderboard = (function () {
         gameToken = null;
         result.textContent = "";
         setFormEnabled(true);
-        form.hidden = !qualifies(score);
+        form.hidden = true;
 
-        // Prevent the keyboard from popping up on phones, it covers the board.
-        var isTouch = window.matchMedia("(pointer: coarse)").matches;
+        // The list is reloaded first so the form only shows if the score still
+        // makes it on.
+        // Skip this if a new game started before the list came back.
+        load().then(function () {
+            if (state !== "dead" || pendingScore !== score) {
+                return;
+            }
 
-        if (!form.hidden && !isTouch) {
-            nameInput.focus();
-            nameInput.select();
-        }
+            form.hidden = !qualifies(score);
+
+            // Prevent the keyboard from popping up on phones, it covers the board.
+            var isTouch = window.matchMedia("(pointer: coarse)").matches;
+
+            if (!form.hidden && !isTouch) {
+                nameInput.focus();
+                nameInput.select();
+            }
+        });
     }
 
     function onSaved(data) {
@@ -140,7 +151,7 @@ var Leaderboard = (function () {
 
         if (data.id) {
             myId = data.id;
-            localStorage.setItem("snake.lastId", myId);
+            Store.set("snake.lastId", myId);
         }
 
         render();
@@ -158,7 +169,7 @@ var Leaderboard = (function () {
 
         var name = nameInput.value.trim() || "anonymous";
 
-        localStorage.setItem("snake.name", nameInput.value.trim());
+        Store.set("snake.name", nameInput.value.trim());
         setFormEnabled(false);
         result.textContent = "Saving…";
 
@@ -192,6 +203,10 @@ var Leaderboard = (function () {
         load();
     });
 
+    function isOpen() {
+        return document.body.classList.contains("scores-open");
+    }
+
     function close() {
         document.body.classList.remove("scores-open");
     }
@@ -201,13 +216,7 @@ var Leaderboard = (function () {
     document.addEventListener("click", function (e) {
         var outside = !e.target.closest(".scores, #board-btn");
 
-        if (outside && document.body.classList.contains("scores-open")) {
-            close();
-        }
-    });
-
-    window.addEventListener("keydown", function (e) {
-        if (e.key === "Escape") {
+        if (outside && isOpen()) {
             close();
         }
     });
@@ -216,6 +225,8 @@ var Leaderboard = (function () {
 
     return {
         onGameStart: onGameStart,
-        onGameOver: onGameOver
+        onGameOver: onGameOver,
+        isOpen: isOpen,
+        close: close
     };
 })();

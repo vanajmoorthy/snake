@@ -14,16 +14,13 @@ function Snake(cols, rows) {
 
         this.direction = { x: 1, y: 0 };
         this.turns = [];
-        this.count = 0;
         this.growth = 0;
         this.wrap = false;
-        this.ghost = false;
 
         this.turned = false;
 
         // These are only used to draw the snake sliding between cells.
         this.prevTail = { x: 0, y: y };
-        this.moved = true;
         this.crashed = false;
     };
 
@@ -75,6 +72,18 @@ function Snake(cols, rows) {
         return false;
     };
 
+    // Cuts cells off the tail, but never below the 3 it starts with. This
+    // returns the cells that were cut.
+    this.cut = function (length) {
+        var cut = this.body.splice(0, Math.min(length, this.body.length - 3));
+
+        if (cut.length > 0) {
+            this.prevTail = null;
+        }
+
+        return cut;
+    };
+
     this.hitsWall = function (cell) {
         return cell.x < 0 || cell.y < 0 || cell.x >= this.cols || cell.y >= this.rows;
     };
@@ -92,8 +101,9 @@ function Snake(cols, rows) {
         return false;
     };
 
-    // This moves one cell and will return "dead" or "ate" or "moved".
-    this.update = function (food) {
+    // This moves one cell and will return "dead" or "ate" or "moved". In ghost
+    // mode the snake can pass through itself.
+    this.update = function (food, ghost) {
         this.takeTurn();
         this.turned = false;
 
@@ -114,14 +124,13 @@ function Snake(cols, rows) {
             this.growth++;
         }
 
-        // Growth that's still owed, say from catching the mini snake, holds the
-        // tail still. If the head is about to run into it, the tail moves out of
-        // the way this time and the growth waits a move instead of killing you.
+        // Growth that's still owed from eating food holds the tail still. If the
+        // head is about to run into it, the tail moves out of the way this time
+        // and the growth waits a move instead of killing you.
         var tail = this.body[0];
         var growing = this.growth > 0 && !(next.x === tail.x && next.y === tail.y && !ate);
 
-        // In ghost mode the snake can pass through itself.
-        var hitSelf = !this.ghost && this.hitsSelf(next, growing);
+        var hitSelf = !ghost && this.hitsSelf(next, growing);
 
         if (this.hitsWall(next) || hitSelf) {
             this.crashed = true;
@@ -129,7 +138,6 @@ function Snake(cols, rows) {
         }
 
         this.body.push(next);
-        this.moved = true;
 
         if (growing) {
             this.growth--;

@@ -3,10 +3,14 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "dev": "npx netlify-cli@latest dev"
+    "dev": "npx netlify-cli@latest dev",
+    "test": "node test/run.mjs"
   },
   "dependencies": {
     "@netlify/blobs": "^11.1.13",
     "obscenity": "^0.4.6"
+  },
+  "devDependencies": {
+    "playwright-core": "^1.66.0"
   }
 }

@@ -41,8 +41,29 @@ function bindKeys() {
             key = key.toLowerCase();
         }
 
+        // While the high scores are open the game stays paused behind them,
+        // and Esc closes them.
+        if (Leaderboard.isOpen() && key !== "m") {
+            if (key === "Escape") {
+                Leaderboard.close();
+            }
+
+            return;
+        }
+
         if (directions[key]) {
             e.preventDefault();
+
+            // An arrow key also starts a new game after you die, but not straight
+            // away in case you were still pressing it when you crashed.
+            if (state === "dead") {
+                if (e.repeat || millis() - diedAt < RESTART_DELAY) {
+                    return;
+                }
+
+                startGame();
+            }
+
             turn(directions[key][0], directions[key][1]);
             return;
         }

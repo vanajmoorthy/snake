@@ -5,7 +5,7 @@ var Sound = (function () {
     var ctx = null;
     var master = null;
     var noise = null;
-    var muted = localStorage.getItem("snake.muted") === "1";
+    var muted = Store.get("snake.muted") === "1";
 
     var music = {
         playing: false,
@@ -237,7 +237,7 @@ var Sound = (function () {
 
     function setMuted(value) {
         muted = value;
-        localStorage.setItem("snake.muted", muted ? "1" : "0");
+        Store.set("snake.muted", muted ? "1" : "0");
 
         if (master) {
             master.gain.value = muted ? 0 : VOLUME;
