@@ -114,8 +114,14 @@ function Snake(cols, rows) {
             this.growth++;
         }
 
+        // Growth that's still owed, say from catching the mini snake, holds the
+        // tail still. If the head is about to run into it, the tail moves out of
+        // the way this time and the growth waits a move instead of killing you.
+        var tail = this.body[0];
+        var growing = this.growth > 0 && !(next.x === tail.x && next.y === tail.y && !ate);
+
         // In ghost mode the snake can pass through itself.
-        var hitSelf = !this.ghost && this.hitsSelf(next, this.growth > 0);
+        var hitSelf = !this.ghost && this.hitsSelf(next, growing);
 
         if (this.hitsWall(next) || hitSelf) {
             this.crashed = true;
@@ -125,7 +131,7 @@ function Snake(cols, rows) {
         this.body.push(next);
         this.moved = true;
 
-        if (this.growth > 0) {
+        if (growing) {
             this.growth--;
             this.prevTail = null;
         } else {

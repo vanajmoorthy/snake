@@ -31,6 +31,18 @@ function MiniSnake(x, y, cols, rows) {
         return false;
     };
 
+    // It's drawn a move behind where it is, so the cell its tail just left is
+    // still on screen and counts as hitting it too.
+    this.touches = function (x, y) {
+        var tail = this.prevTail;
+
+        if (this.moved && tail && tail.x === x && tail.y === y) {
+            return true;
+        }
+
+        return this.occupies(x, y);
+    };
+
     this.canMoveTo = function (cell, isBlocked) {
         if (cell.x < 0 || cell.y < 0 || cell.x >= this.cols || cell.y >= this.rows) {
             return false;

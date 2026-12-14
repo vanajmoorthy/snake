@@ -66,10 +66,13 @@ function updateMini(elapsed) {
     }
 }
 
-// The mini snake counts as caught when your body and the walls enclose it in a
-// small area. This flood fills from its head with only your body as a barrier
-// and stops once the area is too big. The area also has to be the smaller side
-// so a long snake splitting the board in two doesn't trap it by accident.
+// The mini snake counts as caught when it's shut in a small area it can't get
+// out of. This flood fills from its head and stops once the area is too big.
+// The barriers are the same ones the mini snake itself can't cross: your body,
+// food, bombs and the edges (it never wraps, even in infinity mode). Your body
+// has to be part of the fence so food or a bomb in a corner can't catch it on
+// its own. The area also has to be the smaller side so a long snake splitting
+// the board in two doesn't trap it by accident.
 function miniTrapped() {
     if (!mini) {
         return false;
@@ -81,6 +84,7 @@ function miniTrapped() {
     seen[start.x + "," + start.y] = true;
     var size = 0;
     var free = COLS * ROWS - s.body.length;
+    var fenced = false;
 
     while (queue.length > 0) {
         var cell = queue.pop();
@@ -99,23 +103,22 @@ function miniTrapped() {
 
         for (var i = 0; i < around.length; i++) {
             var next = around[i];
+            var key = next.x + "," + next.y;
 
-            if (s.wrap) {
-                next.x = (next.x + COLS) % COLS;
-                next.y = (next.y + ROWS) % ROWS;
-            } else if (next.x < 0 || next.y < 0 || next.x >= COLS || next.y >= ROWS) {
+            if (next.x < 0 || next.y < 0 || next.x >= COLS || next.y >= ROWS || seen[key]) {
                 continue;
             }
 
-            var key = next.x + "," + next.y;
-            if (!seen[key] && !s.occupies(next.x, next.y)) {
+            if (s.occupies(next.x, next.y)) {
+                fenced = true;
+            } else if (!isFood(next.x, next.y) && !bombAt(next.x, next.y)) {
                 seen[key] = true;
                 queue.push(next);
             }
         }
     }
 
-    return true;
+    return fenced;
 }
 
 function catchMini(label) {

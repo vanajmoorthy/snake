@@ -417,7 +417,7 @@ function movePlayer() {
         return;
     }
 
-    if (mini && mini.occupies(head.x, head.y)) {
+    if (mini && mini.touches(head.x, head.y)) {
         catchMini("BONUS!");
     } else if (miniTrapped()) {
         catchMini("SURROUNDED!");

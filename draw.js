@@ -201,30 +201,23 @@ function drawBlock(g, point, look, radius) {
     boardRect(g, x, y, look.size, look.size, radius);
 }
 
-// In infinity mode anything hanging off one edge is drawn again on the other side.
+// In infinity mode anything hanging off an edge is drawn again on the other
+// side. The path behind the head is unrolled, so a long snake that has gone
+// round the board several times can sit whole boards away: every copy that
+// lands on the board gets drawn, corners included.
 function boardRect(g, x, y, w, h, radius) {
-    g.rect(x, y, w, h, radius);
-
     if (!infinity) {
+        g.rect(x, y, w, h, radius);
         return;
     }
 
-    var size = COLS * scl;
+    var across = COLS * scl;
+    var down = ROWS * scl;
 
-    if (x < 0) {
-        g.rect(x + size, y, w, h, radius);
-    }
-
-    if (x + w > size) {
-        g.rect(x - size, y, w, h, radius);
-    }
-
-    if (y < 0) {
-        g.rect(x, y + size, w, h, radius);
-    }
-
-    if (y + h > size) {
-        g.rect(x, y - size, w, h, radius);
+    for (var i = Math.ceil((-x - w) / across); i * across + x < across; i++) {
+        for (var j = Math.ceil((-y - h) / down); j * down + y < down; j++) {
+            g.rect(x + i * across, y + j * down, w, h, radius);
+        }
     }
 }
 
@@ -253,10 +246,17 @@ function drawBody(g, body, prevTail, lead, ahead, look, colorOf, offsetOf) {
 
     head += lead;
 
-    var tail = Math.max(0, head - (body.length - 1));
+    // The tail runs half a cell ahead of the middle of its cell, like the
+    // head. While growing it has nowhere new to go, so it holds at that half
+    // way point instead of sliding up and snapping back each move.
+    var tail = head - (body.length - 1);
+    if (!prevTail) {
+        tail = Math.max(tail, Math.min(0.5, head));
+    }
+    tail = Math.max(0, tail);
 
     for (var i = 0; i < body.length; i++) {
-        var center = Math.max(0, head - (body.length - 1 - i));
+        var center = Math.max(tail, head - (body.length - 1 - i));
         var from = Math.max(tail, center - 0.5);
         var to = center + 0.5;
 
