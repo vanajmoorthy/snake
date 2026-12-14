@@ -541,7 +541,7 @@ function checkMilestones(before, after) {
     }
 
     if (reached(FOOD_RUNS_AT)) {
-        Effects.float(head.x, head.y, "the food runs!", COLORS.food);
+        Effects.float(head.x, head.y, "catch the food!", COLORS.food);
     }
 
     if (after >= nextMiniAt) {
