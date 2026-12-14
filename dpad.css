@@ -6,7 +6,7 @@
   /* Keys stay at 44px or more, Apple's minimum tap size, even though the chevrons drawn in
      them are smaller. The pad keeps a fixed size because game.js measures it to fit the board. */
   --key: 50px;
-  --screen: 84px;
+  --screen: 110px;
   --phosphor: #5dff8f;
   --phosphor-dim: #45d877;
   display: grid;
@@ -46,8 +46,13 @@
   stroke-linejoin: round;
   transition: color 0.08s, transform 0.06s;
 }
-.dpad-key.up svg, .dpad-key.down svg { width: 24px; height: 12px; }
-.dpad-key.left svg, .dpad-key.right svg { width: 12px; height: 24px; }
+.dpad-key.up svg, .dpad-key.down svg { width: 28px; height: 14px; }
+.dpad-key.left svg, .dpad-key.right svg { width: 14px; height: 28px; }
+
+@media (max-height: 700px) {
+  .dpad-key.up svg, .dpad-key.down svg { width: 24px; height: 12px; }
+  .dpad-key.left svg, .dpad-key.right svg { width: 12px; height: 24px; }
+}
 
 .dpad-key.up    { grid-area: 1 / 2; }
 .dpad-key.left  { grid-area: 2 / 1; }
