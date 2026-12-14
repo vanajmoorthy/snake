@@ -1,5 +1,5 @@
 // This shows the global high scores that get saved by netlify/functions/scores.mjs.
-// If that isn't running the game still works and the list says it's offline.
+// If that isn't running the game still works and the list shows empty rows.
 var Leaderboard = (function () {
     // This is relative so it will also work when the game gets served under vanaj.io/snake.
     var API = "api/scores";
@@ -32,20 +32,27 @@ var Leaderboard = (function () {
     function render() {
         list.textContent = "";
 
-        if (!scores) {
-            return;
-        }
+        var entries = scores || [];
 
-        if (scores.length === 0) {
+        if (scores && scores.length === 0) {
             status.textContent = "No scores yet. Be the first.";
-            return;
+        } else if (scores) {
+            status.textContent = "";
         }
 
-        status.textContent = "";
-
-        for (var i = 0; i < scores.length; i++) {
-            var entry = scores[i];
+        // Empty spots are filled with dashes so the list always has 10 rows.
+        for (var i = 0; i < SIZE; i++) {
+            var entry = entries[i];
             var row = document.createElement("li");
+
+            if (!entry) {
+                row.className = "empty";
+                row.appendChild(makeCell("rank", i + 1));
+                row.appendChild(makeCell("name", "----"));
+                row.appendChild(makeCell("pts", "---"));
+                list.appendChild(row);
+                continue;
+            }
 
             if (entry.id === myId) {
                 row.className = "mine";
@@ -83,7 +90,7 @@ var Leaderboard = (function () {
             .catch(function () {
                 scores = null;
                 render();
-                status.textContent = "High scores are offline right now.";
+                status.textContent = "";
             });
     }
 
@@ -221,6 +228,7 @@ var Leaderboard = (function () {
         }
     });
 
+    render();
     load();
 
     return {
