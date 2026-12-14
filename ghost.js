@@ -4,7 +4,7 @@ function ghostActive() {
 
 // You can hold one ghost at a time, or two once you reach GHOST_PAIR_AT.
 function maxGhosts() {
-    if (s.count >= GHOST_PAIR_AT) {
+    if (score >= GHOST_PAIR_AT) {
         return 2;
     }
 

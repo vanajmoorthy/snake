@@ -1,9 +1,9 @@
 function maxBombs() {
-    return Math.min(4, 1 + Math.floor((s.count - BOMBS_AT) / 20));
+    return Math.min(4, 1 + Math.floor((score - BOMBS_AT) / 20));
 }
 
 function updateBombs() {
-    if (s.count < BOMBS_AT) {
+    if (score < BOMBS_AT) {
         return;
     }
 
@@ -19,7 +19,7 @@ function updateBombs() {
 
     var cells = freeCells(5);
 
-    if (s.count >= FOOD_RUNS_AT) {
+    if (score >= FOOD_RUNS_AT) {
         cells = cellsNearFood(cells);
     }
 

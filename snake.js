@@ -14,7 +14,6 @@ function Snake(cols, rows) {
 
         this.direction = { x: 1, y: 0 };
         this.turns = [];
-        this.count = 0;
         this.growth = 0;
         this.wrap = false;
 

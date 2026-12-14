@@ -58,6 +58,7 @@ var diedAt = 0;
 var bestScore = Number(Store.get("snake.best")) || 0;
 
 // Everything below gets reset at the start of each game.
+var score = 0;
 var playTime = 0;
 var foodsEaten = 0;
 var nextMiniAt = 0;
@@ -187,6 +188,7 @@ function onResize() {
 function newGame() {
     s.reset();
 
+    score = 0;
     playTime = 0;
     timeSinceStep = 0;
     foodsEaten = 0;
@@ -365,13 +367,13 @@ function die(reason) {
     ghostUntil = 0;
     diedAt = millis();
 
-    if (s.count > bestScore) {
-        bestScore = s.count;
+    if (score > bestScore) {
+        bestScore = score;
         Store.set("snake.best", bestScore);
     }
 
     updateScore();
-    ui.finalScore.textContent = s.count;
+    ui.finalScore.textContent = score;
 
     if (reason === "bomb") {
         ui.dieTitle.textContent = "Boom. That was a bomb, not food.";
@@ -383,12 +385,12 @@ function die(reason) {
 
     setState("dead");
     Sound.play("die");
-    Leaderboard.onGameOver(s.count);
+    Leaderboard.onGameOver(score);
 }
 
 function updateScore() {
-    ui.score.textContent = s.count;
-    ui.best.textContent = Math.max(bestScore, s.count);
+    ui.score.textContent = score;
+    ui.best.textContent = Math.max(bestScore, score);
 }
 
 function draw() {
@@ -504,10 +506,7 @@ function eatFood() {
         Sound.play("eat");
     }
 
-    var before = s.count;
-    s.count += points;
-    updateScore();
-    checkMilestones(before, s.count);
+    addPoints(points);
 
     eatenFood = food;
 
@@ -517,6 +516,14 @@ function eatFood() {
     }
 
     pickLocation();
+}
+
+// This also sets off anything the new score has reached.
+function addPoints(points) {
+    var before = score;
+    score += points;
+    updateScore();
+    checkMilestones(before, score);
 }
 
 function checkMilestones(before, after) {

@@ -26,7 +26,7 @@ function pickLocation() {
 // From FOOD_RUNS_AT the food moves to a free cell next to it every few seconds.
 // It won't move somewhere the bombs have closed in on every side.
 function moveFood() {
-    if (s.count < FOOD_RUNS_AT || !food || playTime < nextFoodMoveAt) {
+    if (score < FOOD_RUNS_AT || !food || playTime < nextFoodMoveAt) {
         return;
     }
 
