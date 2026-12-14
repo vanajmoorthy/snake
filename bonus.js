@@ -127,7 +127,7 @@ function miniTrapped() {
 function catchMini(label) {
     var head = mini.head();
 
-    Effects.burst(head.x, head.y, 120);
+    Effects.burst(head.x, head.y, 60);
     Effects.float(head.x, head.y, label, COLORS.gold, true);
     Sound.play("caught");
 

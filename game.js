@@ -47,6 +47,7 @@ var gridImage = null;
 var snakeLayer = null;
 var state = "ready";
 var lastTime = 0;
+var lastFrame = 0;
 var timeSinceStep = 0;
 var bestScore = Number(Store.get("snake.best")) || 0;
 
@@ -381,7 +382,16 @@ function draw() {
     drawBombs();
     drawMini();
     drawSnake();
-    Effects.draw(scl);
+
+    var now = millis();
+    var effectsTime = now - lastFrame;
+    lastFrame = now;
+
+    if (state === "paused") {
+        effectsTime = 0;
+    }
+
+    Effects.draw(scl, effectsTime);
     updateBonusBar();
     updateGhostButton();
 }
@@ -445,7 +455,7 @@ function movePlayer() {
     var head = s.head();
 
     if (bombAt(head.x, head.y)) {
-        Effects.burst(head.x, head.y, 90);
+        Effects.burst(head.x, head.y, 50);
         die("bomb");
         return;
     }
@@ -467,7 +477,7 @@ function eatFood() {
     var points = 1;
     if (bonusActive()) {
         points = BONUS_POINTS;
-        Effects.burst(food.x, food.y, 18);
+        Effects.burst(food.x, food.y, 8);
         Effects.float(food.x, food.y, "+" + points, COLORS.gold);
         Sound.play("bonusEat");
     } else {
