@@ -48,7 +48,7 @@ var snakeLayer = null;
 var state = "ready";
 var lastTime = 0;
 var timeSinceStep = 0;
-var bestScore = Number(localStorage.getItem("snake.best")) || 0;
+var bestScore = Number(Store.get("snake.best")) || 0;
 
 // Everything below gets reset at the start of each game.
 var playTime = 0;
@@ -347,7 +347,7 @@ function die(reason) {
 
     if (s.count > bestScore) {
         bestScore = s.count;
-        localStorage.setItem("snake.best", bestScore);
+        Store.set("snake.best", bestScore);
     }
 
     updateScore();

@@ -6,7 +6,7 @@ var Leaderboard = (function () {
     var SIZE = 10;
 
     var scores = null;
-    var myId = localStorage.getItem("snake.lastId");
+    var myId = Store.get("snake.lastId");
     var pendingScore = 0;
     var gameToken = null;
     var pendingToken = null;
@@ -20,7 +20,7 @@ var Leaderboard = (function () {
     var saveButton = document.getElementById("name-save");
     var result = document.getElementById("save-result");
 
-    nameInput.value = localStorage.getItem("snake.name") || "";
+    nameInput.value = Store.get("snake.name") || "";
 
     function makeCell(className, text) {
         var span = document.createElement("span");
@@ -140,7 +140,7 @@ var Leaderboard = (function () {
 
         if (data.id) {
             myId = data.id;
-            localStorage.setItem("snake.lastId", myId);
+            Store.set("snake.lastId", myId);
         }
 
         render();
@@ -158,7 +158,7 @@ var Leaderboard = (function () {
 
         var name = nameInput.value.trim() || "anonymous";
 
-        localStorage.setItem("snake.name", nameInput.value.trim());
+        Store.set("snake.name", nameInput.value.trim());
         setFormEnabled(false);
         result.textContent = "Saving…";
 
