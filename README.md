@@ -22,7 +22,7 @@ Opening `index.html` directly works too, you just won't get global high scores.
 
 Scores are saved by a small Netlify function (`netlify/functions/scores.mjs`) into Netlify Blobs, so there's no database to set up. It needs `SCORE_SECRET` and `ADMIN_SECRET` set on Netlify (see `.env.example`).
 
-Each game gets a signed token from `/api/scores/start` that has to come back with the score. A token works once, and the game has to have lasted at least 0.1 seconds per point. That stops scores being posted straight to the function, but not someone editing their score in the console and waiting it out.
+Each game gets a signed token from `/api/scores/start` that has to come back with the score. A token works once, and the game has to have lasted at least 0.3 seconds per point. That stops scores being posted straight to the function, but not someone editing their score in the console and waiting it out.
 
 To remove a score, grab its id from `GET /api/scores` and run:
 
