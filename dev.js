@@ -33,6 +33,24 @@
         }
     }
 
+    function runTests() {
+        var tag = document.createElement("script");
+        tag.src = "test/bot.js";
+
+        tag.onload = function () {
+            var report = runBotTest();
+            console.log(report);
+
+            if (report.problems.length === 0) {
+                window.alert("No problems");
+            } else {
+                window.alert(report.problems.join("\n"));
+            }
+        };
+
+        document.body.appendChild(tag);
+    }
+
     var buttons = [
         ["+1", function () { setScore(score + 1); }],
         ["+10", function () { setScore(score + 10); }],
@@ -61,7 +79,8 @@
 
             ghosts = Math.min(ghosts + 1, maxGhosts());
         }],
-        ["reset", resetGame]
+        ["reset", resetGame],
+        ["test", runTests]
     ];
 
     var panel = document.createElement("div");
