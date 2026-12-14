@@ -40,7 +40,7 @@ var INFINITY_AT = 45;
 // One bomb at BOMBS_AT and one more every BOMB_STEP points, up to MAX_BOMBS.
 var BOMBS_AT = 75;
 var BOMB_STEP = 20;
-var MAX_BOMBS = 4;
+var MAX_BOMBS = 3;
 var BOMB_LIFETIME = 9000;
 var FIRST_BOMB_DELAY = 1500;
 var BOMB_GAP_MIN = 2500;
