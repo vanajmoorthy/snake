@@ -18,8 +18,9 @@ const MAX_BODY_BYTES = 1000;
 const SECONDS_BETWEEN_SAVES = 5;
 
 // Every save needs a token from /api/scores/start signed with SCORE_SECRET.
-// A token will only work once and only if the game lasted long enough for the
-// score. Real games take over 1000ms a point so this only slows down fake scores.
+// A token will only work once and only if the game lasted at least
+// MIN_MS_PER_POINT for each point. Bonus rounds and catches score quickly, so
+// this has to stay well under what a fast real game gets.
 const MIN_MS_PER_POINT = 300;
 const MAX_GAME_HOURS = 6;
 
