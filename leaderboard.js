@@ -128,7 +128,12 @@ var Leaderboard = (function () {
 
         // The list is reloaded first so the form only shows if the score still
         // makes it on.
+        // Skip this if a new game started before the list came back.
         load().then(function () {
+            if (state !== "dead" || pendingScore !== score) {
+                return;
+            }
+
             form.hidden = !qualifies(score);
 
             // Prevent the keyboard from popping up on phones, it covers the board.
