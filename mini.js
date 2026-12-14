@@ -12,7 +12,7 @@ function nextMiniScore(current) {
 }
 
 function spawnMini() {
-    var cells = shuffle(freeCells(7));
+    var cells = shuffle(freeCells(MINI_DISTANCE));
     var cell = null;
 
     // This makes sure it won't get dropped into a pocket you've already closed off.

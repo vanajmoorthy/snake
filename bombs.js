@@ -1,5 +1,5 @@
 function maxBombs() {
-    return Math.min(4, 1 + Math.floor((score - BOMBS_AT) / 20));
+    return Math.min(MAX_BOMBS, 1 + Math.floor((score - BOMBS_AT) / BOMB_STEP));
 }
 
 function updateBombs() {
@@ -17,7 +17,7 @@ function updateBombs() {
         return;
     }
 
-    var cells = freeCells(5);
+    var cells = freeCells(BOMB_DISTANCE);
 
     if (score >= FOOD_RUNS_AT) {
         cells = cellsNearFood(cells);
@@ -34,5 +34,5 @@ function updateBombs() {
         });
     }
 
-    nextBombAt = playTime + random(2500, 5000);
+    nextBombAt = playTime + random(BOMB_GAP_MIN, BOMB_GAP_MAX);
 }

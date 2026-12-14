@@ -12,6 +12,8 @@ var LAST_SPEED = 12;
 var LAST_SPEED_AT = 200;
 
 var MINI_LIFETIME = 10000;
+// How far from your head, in cells, it can show up.
+var MINI_DISTANCE = 7;
 // Tapping the ghost button takes longer than hitting Space, so touch screens get a bit more time.
 // The start screen copy in index.html says these numbers too.
 var GHOST_TIME = window.matchMedia("(pointer: coarse)").matches ? 3500 : 2500;
@@ -24,11 +26,29 @@ var CUT_TAIL_AT = 120;
 var CUT_TAIL_LENGTH = 4;
 
 var SIX_SEVEN = 67;
+var SIX_SEVEN_TIME = 2500;
 var INFINITY_AT = 45;
+
+// One bomb at BOMBS_AT and one more every BOMB_STEP points, up to MAX_BOMBS.
 var BOMBS_AT = 75;
+var BOMB_STEP = 20;
+var MAX_BOMBS = 4;
 var BOMB_LIFETIME = 9000;
+var FIRST_BOMB_DELAY = 1500;
+var BOMB_GAP_MIN = 2500;
+var BOMB_GAP_MAX = 5000;
+// How far from your head, in cells, a bomb can show up.
+var BOMB_DISTANCE = 5;
+
 var FOOD_RUNS_AT = 140;
 var FOOD_MOVE_TIME = 3000;
+
+// After you die an arrow key starts a new game, but only after this long.
+var RESTART_DELAY = 600;
+
+// Big messages show up just above the middle of the board.
+var MESSAGE_X = 10;
+var MESSAGE_Y = 9;
 
 var COLORS = {
     light: [46, 46, 46],
@@ -537,21 +557,21 @@ function checkMilestones(before, after) {
     var head = s.head();
 
     if (reached(SIX_SEVEN)) {
-        sixSevenUntil = playTime + 2500;
-        Effects.float(10, 9, "6 7", COLORS.gold, true);
+        sixSevenUntil = playTime + SIX_SEVEN_TIME;
+        Effects.float(MESSAGE_X, MESSAGE_Y, "6 7", COLORS.gold, true);
         Sound.play("sixSeven");
     }
 
     if (reached(INFINITY_AT)) {
         s.wrap = true;
         setInfinityLook(true);
-        Effects.float(10, 9, "∞", COLORS.purple, true);
-        Effects.float(10, 11, "walls are open", COLORS.purple);
+        Effects.float(MESSAGE_X, MESSAGE_Y, "∞", COLORS.purple, true);
+        Effects.float(MESSAGE_X, MESSAGE_Y + 2, "walls are open", COLORS.purple);
         Sound.play("infinity");
     }
 
     if (reached(BOMBS_AT)) {
-        nextBombAt = playTime + 1500;
+        nextBombAt = playTime + FIRST_BOMB_DELAY;
         Effects.float(head.x, head.y, "bombs!", COLORS.snake);
     }
 
