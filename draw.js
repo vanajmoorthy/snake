@@ -27,7 +27,7 @@ function drawFood() {
     }
 
     // The food you just ate stays until the head has slid into its cell.
-    if (eatenFood && moveProgress(timeSinceStep, s.moved) < 0.5) {
+    if (eatenFood && stepProgress() < 0.5) {
         drawFoodAt(eatenFood);
     }
 }
@@ -75,13 +75,9 @@ function drawBombs() {
 
 
 // The snakes still move one cell at a time underneath, this only changes how
-// they're drawn. Between moves they slide from where they were to where they are.
-function moveProgress(timer, moved) {
-    if (!moved) {
-        return 1;
-    }
-
-    return Math.min(timer / stepTime(), 1);
+// they're drawn. This says how far along the current move they are, from 0 to 1.
+function stepProgress() {
+    return Math.min(timeSinceStep / stepTime(), 1);
 }
 
 // This lists the cells from the one the tail just left up to the head. A cell
@@ -223,28 +219,16 @@ function boardRect(g, x, y, w, h, radius) {
 
 // Each segment is one cell long and sits at its own spot along the path. When
 // the snake grows, the new segment waits at the tail until there's room for it.
-// lead is how far the head is past the middle of its cell. ahead is the way the
-// head is going next, for when it's past the middle. This returns where the
-// head is so the eyes can go on it.
+// A new mini snake starts with every segment in one cell and they slide out
+// the same way. lead is how far the head is past the middle of its cell. ahead
+// is the way the head is going next, for when it's past the middle. This
+// returns where the head is so the eyes can go on it.
 function drawBody(g, body, prevTail, lead, ahead, look, colorOf, offsetOf) {
     var path = snakePath(body, prevTail);
-    var head = path.length - 1;
+    var last = path[path.length - 1];
+    var head = Math.max(0, path.length - 1 + lead);
 
-    if (ahead) {
-        var last = path[head];
-        path.push({ x: last.x + ahead.x, y: last.y + ahead.y });
-    }
-
-    // A mini snake that hasn't moved yet is all in one cell.
-    if (path.length === 1) {
-        look.offset = 0;
-        g.fill(colorOf(body.length - 1));
-        drawBlock(g, path[0], look, look.radius);
-
-        return path[0];
-    }
-
-    head += lead;
+    path.push({ x: last.x + ahead.x, y: last.y + ahead.y });
 
     // The tail runs half a cell ahead of the middle of its cell, like the
     // head. While growing it has nowhere new to go, so it holds at that half
@@ -258,11 +242,7 @@ function drawBody(g, body, prevTail, lead, ahead, look, colorOf, offsetOf) {
     for (var i = 0; i < body.length; i++) {
         var center = Math.max(tail, head - (body.length - 1 - i));
         var from = Math.max(tail, center - 0.5);
-        var to = center + 0.5;
-
-        if (i === body.length - 1) {
-            to = center;
-        }
+        var to = Math.min(head, center + 0.5);
 
         look.offset = offsetOf(i);
         g.fill(colorOf(i));
@@ -309,10 +289,15 @@ function drawMini() {
         radius: scl * 0.2
     };
 
-    // The mini snake turns at random, so it's drawn a move behind where it is.
-    var lead = moveProgress(miniTimer, mini.moved) - 1;
+    // This works the same way as the player's snake below. When it's stuck it
+    // backs up to the middle of its cell, where it picks a new way to go, and
+    // then heads out again.
+    var lead = stepProgress() - 0.5;
+    if (mini.stuck) {
+        lead = Math.abs(lead);
+    }
 
-    var head = drawBody(g, mini.body, mini.prevTail, lead, null, look,
+    var head = drawBody(g, mini.body, mini.prevTail, lead, mini.direction, look,
         function () {
             return COLORS.gold;
         },
@@ -377,7 +362,7 @@ function drawSnake() {
     // The head is drawn up to half a cell either side of the middle of its cell,
     // so it crosses into a new cell right as the game moves it there. After a
     // crash it stays pushed up against whatever it hit.
-    var lead = moveProgress(timeSinceStep, s.moved) - 0.5;
+    var lead = stepProgress() - 0.5;
     if (s.crashed) {
         lead = 0.5;
     }

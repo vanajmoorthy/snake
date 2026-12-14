@@ -14,8 +14,12 @@ function MiniSnake(x, y, cols, rows) {
         { x: 0, y: 1 },
         { x: 0, y: -1 }
     ]);
+
+    // prevTail is only used to draw it sliding between cells. stuck means it
+    // had nowhere to go on its last move.
     this.prevTail = null;
-    this.moved = false;
+    this.stuck = false;
+    this.planned = false;
 
     this.head = function () {
         return this.body[this.body.length - 1];
@@ -39,10 +43,22 @@ function MiniSnake(x, y, cols, rows) {
         return !isBlocked(cell.x, cell.y) && !this.occupies(cell.x, cell.y);
     };
 
-    // isBlocked says which cells are off limits, which is just the player.
-    // chaser is the player's head so it can run away from it.
-    this.move = function (isBlocked, chaser) {
+    this.nextCell = function (dir) {
         var head = this.head();
+        return { x: head.x + dir.x, y: head.y + dir.y };
+    };
+
+    // It picks its next direction half way through a move, like the player's
+    // turns, so it turns in the middle of a cell. isBlocked says which cells
+    // are off limits, which is just the player. chaser is the player's head
+    // so it can run away from it.
+    this.plan = function (isBlocked, chaser) {
+        if (this.planned) {
+            return;
+        }
+
+        this.planned = true;
+
         var directions = [
             { x: 1, y: 0 },
             { x: -1, y: 0 },
@@ -53,25 +69,33 @@ function MiniSnake(x, y, cols, rows) {
         var options = [];
 
         for (var i = 0; i < directions.length; i++) {
-            var dir = directions[i];
-            var cell = { x: head.x + dir.x, y: head.y + dir.y };
+            var cell = this.nextCell(directions[i]);
 
             if (this.canMoveTo(cell, isBlocked)) {
-                options.push({ dir: dir, cell: cell });
+                options.push({ dir: directions[i], cell: cell });
             }
         }
 
-        if (options.length === 0) {
-            this.moved = false;
+        if (options.length > 0) {
+            this.direction = this.choose(options, chaser).dir;
+        }
+    };
+
+    // If something got in the way since it planned, it waits a move.
+    this.move = function (isBlocked, chaser) {
+        this.plan(isBlocked, chaser);
+        this.planned = false;
+
+        var cell = this.nextCell(this.direction);
+
+        if (!this.canMoveTo(cell, isBlocked)) {
+            this.stuck = true;
             return;
         }
 
-        var choice = this.choose(options, chaser);
-
-        this.direction = choice.dir;
-        this.body.push(choice.cell);
+        this.body.push(cell);
         this.prevTail = this.body.shift();
-        this.moved = true;
+        this.stuck = false;
     };
 
     this.choose = function (options, chaser) {

@@ -22,7 +22,6 @@ function Snake(cols, rows) {
 
         // These are only used to draw the snake sliding between cells.
         this.prevTail = { x: 0, y: y };
-        this.moved = true;
         this.crashed = false;
     };
 
@@ -128,7 +127,6 @@ function Snake(cols, rows) {
         }
 
         this.body.push(next);
-        this.moved = true;
 
         if (growing) {
             this.growth--;

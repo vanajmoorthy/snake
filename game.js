@@ -56,7 +56,6 @@ var foodsEaten = 0;
 var nextMiniAt = 0;
 var mini = null;
 var miniEndsAt = 0;
-var miniTimer = 0;
 var bonusEndsAt = 0;
 var bonusSpan = BONUS_TIME;
 var bombs = [];
@@ -400,6 +399,7 @@ function step() {
 
     while (timeSinceStep >= stepTime() && state === "playing") {
         timeSinceStep -= stepTime();
+        moveMini();
         movePlayer();
     }
 
@@ -409,9 +409,10 @@ function step() {
 
     if (timeSinceStep >= stepTime() / 2) {
         s.takeTurn();
+        planMini();
     }
 
-    updateMini(elapsed);
+    updateMini();
     updateBonus();
     updateBombs();
 }
@@ -433,7 +434,7 @@ function movePlayer() {
         return;
     }
 
-    if (miniTouching(head.x, head.y)) {
+    if (mini && mini.occupies(head.x, head.y)) {
         catchMini("BONUS!");
     } else if (miniTrapped()) {
         catchMini("SURROUNDED!");

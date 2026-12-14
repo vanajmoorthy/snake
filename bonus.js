@@ -30,68 +30,42 @@ function spawnMini() {
     }
 
     miniEndsAt = playTime + MINI_LIFETIME;
-    miniTimer = 0;
 
     Effects.float(cell.x, cell.y, "catch it!", COLORS.gold);
     Sound.play("spawn");
 }
 
-function updateMini(elapsed) {
-    if (!mini) {
-        return;
-    }
-
-    if (playTime >= miniEndsAt) {
+function updateMini() {
+    if (mini && playTime >= miniEndsAt) {
         var head = mini.head();
         Effects.float(head.x, head.y, "it got away", COLORS.grey);
         Sound.play("escape");
         mini = null;
-        return;
-    }
-
-    miniTimer += elapsed;
-
-    // The mini snake will always move at the same speed as you.
-    while (miniTimer >= stepTime()) {
-        miniTimer -= stepTime();
-
-        // Only your body is in its way. It slides over food and bombs.
-        mini.move(function (x, y) {
-            return s.occupies(x, y);
-        }, s.head());
-
-        if (miniTrapped()) {
-            catchMini("SURROUNDED!");
-            return;
-        }
-    }
-
-    // It slides between moves, so it can run into your head in between too.
-    var you = s.head();
-    if (miniTouching(you.x, you.y)) {
-        catchMini("BONUS!");
     }
 }
 
-// The mini snake is drawn a move behind where it is and slides between cells,
-// so whether you've hit it goes by where it's drawn: the cell has to be under
-// the part of its body that's on screen right now, give or take its rounded ends.
-function miniTouching(x, y) {
+// Only your body is in its way. It slides over food and bombs.
+function miniBlocked(x, y) {
+    return s.occupies(x, y);
+}
+
+function planMini() {
+    if (mini) {
+        mini.plan(miniBlocked, s.head());
+    }
+}
+
+// The mini snake moves on the same steps as you, just before you do.
+function moveMini() {
     if (!mini) {
-        return false;
+        return;
     }
 
-    var path = mini.moved ? [mini.prevTail].concat(mini.body) : mini.body.slice();
-    var head = path.length - 1 + moveProgress(miniTimer, mini.moved) - 1;
-    var tail = head - (mini.body.length - 1);
+    mini.move(miniBlocked, s.head());
 
-    for (var i = 0; i < path.length; i++) {
-        if (path[i].x === x && path[i].y === y && i >= tail - 0.3 && i <= head + 0.3) {
-            return true;
-        }
+    if (miniTrapped()) {
+        catchMini("SURROUNDED!");
     }
-
-    return false;
 }
 
 // The mini snake counts as caught when your body shuts it in a small area. This
