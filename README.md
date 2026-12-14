@@ -24,16 +24,4 @@ Scores are saved by a small Netlify function (`netlify/functions/scores.mjs`) in
 
 Each game gets a signed token from `/api/scores/start` that has to come back with the score. A token works once, and the game has to have lasted at least 0.3 seconds per point. That stops scores being posted straight to the function, but not someone editing their score in the console and waiting it out.
 
-The top 50 are kept and the top 10 shown, so when a score is removed the next one moves up onto the board.
-
-To see every kept score with its id (without the secret you just get the top 10):
-
-```
-curl -s -H "Authorization: Bearer $ADMIN_SECRET" https://snake-vanajmoorthy.netlify.app/api/scores | jq -r '.scores[] | "\(.id)  \(.score)  \(.name)"'
-```
-
-To remove one:
-
-```
-curl -X DELETE -H "Authorization: Bearer $ADMIN_SECRET" "https://snake-vanajmoorthy.netlify.app/api/scores?id=<id>"
-```
+The top 30 are kept and the top 10 shown. With `ADMIN_SECRET` you can list and delete them (see the comments in the function).

@@ -12,7 +12,7 @@ const SCORES_KEY = "top";
 const RECENT_KEY = "recent";
 const BOARD_SIZE = 10;
 // More are kept than shown so deleting a score lets the next one move up.
-const KEPT_SIZE = 50;
+const KEPT_SIZE = 30;
 const MAX_NAME_LENGTH = 12;
 const MAX_BODY_BYTES = 1000;
 const SECONDS_BETWEEN_SAVES = 5;
