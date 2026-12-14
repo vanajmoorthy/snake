@@ -253,6 +253,13 @@ function pickLocation() {
     var cells = freeCells(0);
     if (cells.length > 0) {
         food = random(cells);
+        return;
+    }
+
+    // If the mini snake is on the last free cells the food goes under its tail,
+    // which moves off it next. If bombs are on them it waits for one to go.
+    if (mini) {
+        food = { x: mini.body[0].x, y: mini.body[0].y };
     }
 }
 
@@ -420,6 +427,10 @@ function step() {
     updateMini();
     updateBonus();
     updateBombs();
+
+    if (!food) {
+        pickLocation();
+    }
 }
 
 function movePlayer() {
@@ -469,10 +480,13 @@ function eatFood() {
     checkMilestones(before, s.count);
 
     eatenFood = food;
-    pickLocation();
-    if (!food) {
+
+    if (s.body.length + s.growth >= COLS * ROWS) {
         die("full");
+        return;
     }
+
+    pickLocation();
 }
 
 function checkMilestones(before, after) {
