@@ -49,6 +49,7 @@ var state = "ready";
 var lastTime = 0;
 var lastFrame = 0;
 var timeSinceStep = 0;
+var diedAt = 0;
 var bestScore = Number(Store.get("snake.best")) || 0;
 
 // Everything below gets reset at the start of each game.
@@ -345,6 +346,7 @@ function turn(x, y) {
 
 function die(reason) {
     ghostUntil = 0;
+    diedAt = millis();
 
     if (s.count > bestScore) {
         bestScore = s.count;

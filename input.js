@@ -53,6 +53,17 @@ function bindKeys() {
 
         if (directions[key]) {
             e.preventDefault();
+
+            // An arrow key also starts a new game after you die, but not straight
+            // away in case you were still pressing it when you crashed.
+            if (state === "dead") {
+                if (e.repeat || millis() - diedAt < 600) {
+                    return;
+                }
+
+                startGame();
+            }
+
             turn(directions[key][0], directions[key][1]);
             return;
         }
