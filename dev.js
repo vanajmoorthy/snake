@@ -43,6 +43,9 @@
         ["89", function () { setScore(89); }],
         ["119", function () { setScore(119); }],
         ["139", function () { setScore(139); }],
+        ["200", function () { setScore(200); }],
+        ["10.5/s", function () { LAST_SPEED = 10.5; }],
+        ["11/s", function () { LAST_SPEED = 11; }],
         ["mini", spawnMini],
         ["mini 60s", function () {
             spawnMini();

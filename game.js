@@ -8,7 +8,7 @@ var SIDEBAR_WIDTH = 260;
 var START_SPEED = 7;
 var MAX_SPEED = 10;
 var TOP_SPEED_AT = 100;
-var LAST_SPEED = 12;
+var LAST_SPEED = 11;
 var LAST_SPEED_AT = 200;
 
 // The mini snake shows up at MINI_FIRST_SCORES, then MINI_GAP points after the
