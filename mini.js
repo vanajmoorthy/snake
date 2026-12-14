@@ -1,14 +1,34 @@
-// The mini snake will show up at 10 and 30 and then every 15 from 45 onwards.
+// The mini snake shows up at a few set scores first. After that the next one
+// comes MINI_GAP points after the last one left.
 function nextMiniScore(current) {
-    if (current < 10) {
-        return 10;
+    for (var i = 0; i < MINI_FIRST_SCORES.length; i++) {
+        if (current < MINI_FIRST_SCORES[i]) {
+            return MINI_FIRST_SCORES[i];
+        }
     }
 
-    if (current < 30) {
-        return 30;
+    return current + miniGap();
+}
+
+// Catching a few in a row chains bonus rounds together, which makes points
+// come very fast. So after MINI_STREAK catches in a row each new one takes
+// longer to show up, until one gets away.
+function miniGap() {
+    var extra = Math.max(0, miniStreak - MINI_STREAK + 1);
+    return Math.min(MINI_GAP + extra * MINI_GAP_STEP, MINI_MAX_GAP);
+}
+
+// This is called whenever the mini snake is caught or gets away.
+function miniGone(caught) {
+    mini = null;
+
+    if (caught) {
+        miniStreak++;
+    } else {
+        miniStreak = 0;
     }
 
-    return 45 + (Math.floor((current - 45) / 15) + 1) * 15;
+    nextMiniAt = nextMiniScore(score);
 }
 
 function spawnMini() {
@@ -40,7 +60,7 @@ function updateMini() {
         var head = mini.head();
         Effects.float(head.x, head.y, "it got away", COLORS.grey);
         Sound.play("escape");
-        mini = null;
+        miniGone(false);
     }
 }
 
@@ -131,7 +151,6 @@ function catchMini(label) {
     Effects.float(head.x, head.y, label, COLORS.gold, true);
     Sound.play("caught");
 
-    mini = null;
     earnGhost(head.x, head.y);
     startBonusRound();
 
@@ -147,4 +166,6 @@ function catchMini(label) {
     // it doesn't make you longer.
     Effects.float(head.x, head.y - 1, "+" + MINI_POINTS, COLORS.gold);
     addPoints(MINI_POINTS);
+
+    miniGone(true);
 }

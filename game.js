@@ -11,7 +11,15 @@ var TOP_SPEED_AT = 100;
 var LAST_SPEED = 12;
 var LAST_SPEED_AT = 200;
 
+// The mini snake shows up at MINI_FIRST_SCORES, then MINI_GAP points after the
+// last one left. After MINI_STREAK catches in a row the gap grows by
+// MINI_GAP_STEP with each catch, up to MINI_MAX_GAP.
 var MINI_LIFETIME = 10000;
+var MINI_FIRST_SCORES = [10, 30, 45];
+var MINI_GAP = 15;
+var MINI_STREAK = 3;
+var MINI_GAP_STEP = 10;
+var MINI_MAX_GAP = 45;
 // How far from your head, in cells, it can show up.
 var MINI_DISTANCE = 7;
 // Tapping the ghost button takes longer than hitting Space, so touch screens get a bit more time.
@@ -84,6 +92,7 @@ var foodsEaten = 0;
 var nextMiniAt = 0;
 var mini = null;
 var miniEndsAt = 0;
+var miniStreak = 0;
 var bonusEndsAt = 0;
 var bonusSpan = BONUS_TIME;
 var bombs = [];
@@ -212,9 +221,10 @@ function newGame() {
     playTime = 0;
     timeSinceStep = 0;
     foodsEaten = 0;
-    nextMiniAt = nextMiniScore(0);
     mini = null;
     miniEndsAt = 0;
+    miniStreak = 0;
+    nextMiniAt = nextMiniScore(0);
     eatenFood = null;
     bonusEndsAt = 0;
     bonusSpan = BONUS_TIME;
@@ -579,12 +589,8 @@ function checkMilestones(before, after) {
         Effects.float(head.x, head.y, "catch the food!", COLORS.food);
     }
 
-    if (after >= nextMiniAt) {
-        nextMiniAt = nextMiniScore(after);
-
-        if (!mini) {
-            spawnMini();
-        }
+    if (after >= nextMiniAt && !mini) {
+        spawnMini();
     }
 }
 
