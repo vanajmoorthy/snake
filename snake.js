@@ -73,6 +73,18 @@ function Snake(cols, rows) {
         return false;
     };
 
+    // Cuts cells off the tail, but never below the 3 it starts with. This
+    // returns the cells that were cut.
+    this.cut = function (length) {
+        var cut = this.body.splice(0, Math.min(length, this.body.length - 3));
+
+        if (cut.length > 0) {
+            this.prevTail = null;
+        }
+
+        return cut;
+    };
+
     this.hitsWall = function (cell) {
         return cell.x < 0 || cell.y < 0 || cell.x >= this.cols || cell.y >= this.rows;
     };

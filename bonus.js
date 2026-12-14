@@ -137,6 +137,14 @@ function catchMini(label) {
     bonusEndsAt = Math.max(bonusEndsAt, playTime) + BONUS_TIME;
     bonusSpan = bonusEndsAt - playTime;
 
+    if (s.count >= CUT_TAIL_AT) {
+        var cut = s.cut(CUT_TAIL_LENGTH);
+
+        for (var i = 0; i < cut.length; i++) {
+            Effects.burst(cut[i].x, cut[i].y, 6);
+        }
+    }
+
     // Catching it is worth a couple of points on top of the bonus round, but
     // it doesn't make you longer.
     Effects.float(head.x, head.y - 1, "+" + MINI_POINTS, COLORS.gold);

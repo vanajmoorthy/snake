@@ -19,6 +19,8 @@ var TRAP_SIZE = 100;
 var BONUS_TIME = 12000;
 var BONUS_POINTS = 3;
 var MINI_POINTS = 2;
+var CUT_TAIL_AT = 120;
+var CUT_TAIL_LENGTH = 4;
 
 var SIX_SEVEN = 67;
 var INFINITY_AT = 45;
