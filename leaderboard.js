@@ -22,6 +22,22 @@ var Leaderboard = (function () {
 
     nameInput.value = Store.get("snake.name") || "";
 
+    // The last list we got is saved so a reload can show it straight away
+    // instead of flashing empty rows while the real one loads.
+    var savedScores = null;
+
+    try {
+        savedScores = JSON.parse(Store.get("snake.scores"));
+    } catch (error) {
+        savedScores = null;
+    }
+
+    function setScores(newScores) {
+        scores = newScores;
+        savedScores = newScores;
+        Store.set("snake.scores", JSON.stringify(newScores));
+    }
+
     function makeCell(className, text) {
         var span = document.createElement("span");
         span.className = className;
@@ -32,7 +48,7 @@ var Leaderboard = (function () {
     function render() {
         list.textContent = "";
 
-        var entries = scores || [];
+        var entries = scores || savedScores || [];
 
         if (scores && scores.length === 0) {
             status.textContent = "No scores yet. Be the first.";
@@ -78,19 +94,14 @@ var Leaderboard = (function () {
     }
 
     function load() {
-        if (!scores) {
-            status.textContent = "Loading…";
-        }
-
         return request({ cache: "no-store" })
             .then(function (data) {
-                scores = data.scores;
+                setScores(data.scores);
                 render();
             })
             .catch(function () {
                 scores = null;
                 render();
-                status.textContent = "";
             });
     }
 
@@ -154,7 +165,7 @@ var Leaderboard = (function () {
     }
 
     function onSaved(data) {
-        scores = data.scores;
+        setScores(data.scores);
 
         if (data.id) {
             myId = data.id;
