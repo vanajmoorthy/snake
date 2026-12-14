@@ -379,9 +379,7 @@ function die(reason) {
     updateScore();
     ui.finalScore.textContent = score;
 
-    if (reason === "bomb") {
-        ui.dieTitle.textContent = "Boom. That was a bomb, not food.";
-    } else if (reason === "full") {
+    if (reason === "full") {
         ui.dieTitle.textContent = "You filled the whole board. Respect.";
     } else {
         ui.dieTitle.textContent = "I have diagnosed you with a big case of die.";
