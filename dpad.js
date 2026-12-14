@@ -39,7 +39,7 @@ function bindDpad() {
 // Drag on the little screen in the middle of the pad to steer. Turns come from where the finger
 // has moved recently rather than how far it is from the centre, so with your thumb held down a
 // small nudge in a new direction turns straight away, the same as chaining swipes on the board.
-// The screen itself is drawn by makeCrt() below; it only shows what the finger is doing.
+// makeSteer() below decides the turns and makeCrt() draws the screen.
 function bindStick() {
     var stick = document.getElementById("stick");
     var crt = makeCrt(stick, document.getElementById("crt"));
@@ -49,10 +49,7 @@ function bindStick() {
         "-1,0": document.querySelector(".dpad-key.left"),
         "1,0": document.querySelector(".dpad-key.right")
     };
-    var nudge = 9;
-    var sideways = 3;
-    var held = null;
-    var anchor = null;
+    var pointer = null; // only the finger that pressed first steers
 
     function light(dir) {
         Object.keys(keys).forEach(function (k) {
@@ -61,62 +58,25 @@ function bindStick() {
         crt.light(dir);
     }
 
-    function moveKnob(e) {
-        crt.moveTo(e.clientX - held.x, e.clientY - held.y);
-    }
+    var steer = makeSteer({
+        heading: function () {
+            return heading();
+        },
+        turn: function (x, y) {
+            turn(x, y);
+            light(x + "," + y);
+            buzz();
+        },
+        leash: crt.reach
+    });
 
-    // Pulling your thumb back from up towards left often reads as mostly "down", which would
-    // be straight back into yourself. So when the main direction is backwards this goes with the
-    // sideways part of the movement instead, even a small one, and keeps adding up movement until
-    // it's big enough rather than throwing it away. Each page defines heading() for this.
-    function steer(e) {
-        var dx = e.clientX - anchor.x;
-        var dy = e.clientY - anchor.y;
-        var ax = Math.abs(dx);
-        var ay = Math.abs(dy);
-
-        if (ax < nudge && ay < nudge) {
+    function release(e) {
+        if (e.pointerId !== pointer) {
             return;
         }
 
-        var main = ax > ay ? [Math.sign(dx), 0] : [0, Math.sign(dy)];
-        var side = ax > ay ? [0, Math.sign(dy)] : [Math.sign(dx), 0];
-        var sideAmount = ax > ay ? ay : ax;
-        var now = heading();
-
-        var dir = main;
-        if (main[0] === -now[0] && main[1] === -now[1]) {
-            if (sideAmount < sideways) {
-                // Keep adding up for a while so a small sideways move can still win, but not
-                // forever or old movement would decide the next turn.
-                if (Math.max(ax, ay) > nudge * 3) {
-                    anchor = { x: e.clientX, y: e.clientY };
-                }
-                return;
-            }
-
-            dir = side;
-        }
-
-        anchor = { x: e.clientX, y: e.clientY };
-
-        if (dir[0] === now[0] && dir[1] === now[1]) {
-            return;
-        }
-
-        turn(dir[0], dir[1]);
-        light(dir.join(","));
-        buzz();
-    }
-
-    function move(e) {
-        moveKnob(e);
-        steer(e);
-    }
-
-    function release() {
-        held = null;
-        anchor = null;
+        pointer = null;
+        steer.end();
         light(null);
         stick.classList.remove("is-held");
         crt.release();
@@ -124,21 +84,168 @@ function bindStick() {
 
     stick.addEventListener("pointerdown", function (e) {
         e.preventDefault();
+        if (pointer !== null) {
+            return;
+        }
+
+        pointer = e.pointerId;
         stick.setPointerCapture(e.pointerId);
-        held = { x: e.clientX, y: e.clientY };
-        anchor = held;
+        steer.start(e.clientX, e.clientY, e.timeStamp);
         stick.classList.add("is-held");
         crt.hold();
     });
 
+    // A fast flick can arrive as one event standing for several finger positions, so this goes
+    // through each of them; otherwise a quick U-turn could look like one diagonal move.
     stick.addEventListener("pointermove", function (e) {
-        if (held) {
-            move(e);
+        if (e.pointerId !== pointer) {
+            return;
         }
+
+        var points = typeof e.getCoalescedEvents === "function" ? e.getCoalescedEvents() : [];
+        if (points.length === 0) {
+            points = [e];
+        }
+
+        points.forEach(function (p) {
+            steer.move(p.clientX, p.clientY, p.timeStamp || e.timeStamp);
+        });
+
+        var at = steer.offset();
+        crt.moveTo(at.x, at.y);
     });
 
     stick.addEventListener("pointerup", release);
     stick.addEventListener("pointercancel", release);
+}
+
+// Turns a held finger's movement into turns. The snake can only ever turn sideways to the way
+// it's going, so only the sideways part of the movement can turn it:
+// - A sideways move of `nudge` px turns, even if the finger also drifts forwards on the way.
+// - Only the last `recent` ms of movement count, so a thumb slowly creeping never turns.
+// - Thumbs rest somewhere, and after a flick they drift back there. That drift is often
+//   sideways to the new heading (after a quick U-turn it points straight back into your own
+//   neck), so a move aimed at the resting point only turns if it's clearly sideways and carries
+//   on `past` the resting point. A flick does; a thumb settling back doesn't.
+// - A pull that's partly backwards turns towards its side when the side part is a fair share
+//   of it, because pulling a thumb back from up towards left often reads as mostly "down".
+// The resting point is where the thumb last stayed still. Separately, the dot shows the finger
+// against a point that follows it on a square leash, so it comes off the edge the moment you
+// change direction.
+function makeSteer(opts) {
+    var nudge = 9;
+    var recent = 450;
+    var past = 3;
+    var still = 40; // px per second: slower than this the thumb counts as resting
+    var settle = 250; // how quickly the resting point moves to where the thumb stays
+    var path = []; // finger positions since the last turn, only the recent ones
+    var rest = null;
+    var knob = null;
+
+    function follow(p, last) {
+        var dt = p.t - last.t;
+        var speed = dt > 0 ? Math.hypot(p.x - last.x, p.y - last.y) / dt * 1000 : Infinity;
+
+        if (speed < still) {
+            var k = 1 - Math.exp(-dt / settle);
+            rest.x += (p.x - rest.x) * k;
+            rest.y += (p.y - rest.y) * k;
+        }
+
+        var reach = Math.max(8, opts.leash());
+        knob.x = Math.min(Math.max(knob.x, p.x - reach), p.x + reach);
+        knob.y = Math.min(Math.max(knob.y, p.y - reach), p.y + reach);
+    }
+
+    function distance(a, b) {
+        return Math.hypot(a.x - b.x, a.y - b.y);
+    }
+
+    function decide(p) {
+        while (path.length > 1 && path[1].t <= p.t - recent) {
+            path.shift();
+        }
+
+        var from = path[0];
+        var now = opts.heading();
+        if (now[0] === 0 && now[1] === 0) {
+            now = Math.abs(p.x - from.x) > Math.abs(p.y - from.y) ? [0, 1] : [1, 0];
+        }
+
+        // Split the movement into sideways (which way it would turn) and ahead (forwards is
+        // positive, backwards negative) for the way the snake is going.
+        var alongX = now[0] !== 0;
+        var side = alongX ? p.y - from.y : p.x - from.x;
+        var ahead = alongX ? (p.x - from.x) * now[0] : (p.y - from.y) * now[1];
+        var amount = Math.abs(side);
+        var sign = Math.sign(side);
+
+        if (amount < nudge) {
+            return;
+        }
+
+        // Heading home: getting closer to the resting point and aimed within about 40° of it.
+        // A jog (left, up, then right) ends level with the resting point but runs alongside it,
+        // so it still turns.
+        var mx = p.x - from.x;
+        var my = p.y - from.y;
+        var rx = rest.x - from.x;
+        var ry = rest.y - from.y;
+        var returning = distance(p, rest) < distance(from, rest) - 2 &&
+            mx * rx + my * ry > 0.75 * Math.hypot(mx, my) * Math.hypot(rx, ry);
+        var beyond = (alongX ? p.y - rest.y : p.x - rest.x) * sign;
+        var turns;
+
+        if (ahead >= 0) {
+            turns = amount >= ahead * 0.5 && (!returning || beyond >= past);
+        } else if (returning) {
+            turns = amount >= -ahead * 1.5 && beyond >= past;
+        } else {
+            turns = amount >= -ahead * 0.4;
+        }
+
+        if (!turns) {
+            return;
+        }
+
+        path = [p];
+        if (alongX) {
+            opts.turn(0, sign);
+        } else {
+            opts.turn(sign, 0);
+        }
+    }
+
+    return {
+        start: function (x, y, t) {
+            path = [{ x: x, y: y, t: t }];
+            rest = { x: x, y: y };
+            knob = { x: x, y: y };
+        },
+
+        move: function (x, y, t) {
+            if (!rest) {
+                return;
+            }
+
+            var p = { x: x, y: y, t: t };
+            follow(p, path[path.length - 1]);
+            path.push(p);
+            decide(p);
+        },
+
+        end: function () {
+            path = [];
+            rest = null;
+            knob = null;
+        },
+
+        // Where the finger is from the point the dot is measured from.
+        offset: function () {
+            var p = path[path.length - 1];
+            return p ? { x: p.x - knob.x, y: p.y - knob.y } : { x: 0, y: 0 };
+        }
+    };
 }
 
 // The little screen in the middle of the pad, drawn like an old monochrome CRT: a phosphor
@@ -393,6 +500,11 @@ function makeCrt(stick, canvas) {
     size();
 
     return {
+        // How far the dot can go from the centre.
+        reach: function () {
+            return w ? limit() : 17;
+        },
+
         hold: function () {
             held = true;
             springing = false;
