@@ -90,7 +90,6 @@ function drawBombs() {
     }
 }
 
-
 // The snakes still move one cell at a time underneath, this only changes how
 // they're drawn. This says how far along the current move they are, from 0 to 1.
 function stepProgress() {
@@ -227,8 +226,13 @@ function boardRect(g, x, y, w, h, radius) {
     var across = COLS * scl;
     var down = ROWS * scl;
 
-    for (var i = Math.ceil((-x - w) / across); i * across + x < across; i++) {
-        for (var j = Math.ceil((-y - h) / down); j * down + y < down; j++) {
+    // This starts from the first copy to the left and above that still reaches
+    // onto the board.
+    var firstColumn = Math.ceil(-(x + w) / across);
+    var firstRow = Math.ceil(-(y + h) / down);
+
+    for (var i = firstColumn; x + i * across < across; i++) {
+        for (var j = firstRow; y + j * down < down; j++) {
             g.rect(x + i * across, y + j * down, w, h, radius);
         }
     }
