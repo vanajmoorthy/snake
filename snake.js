@@ -124,9 +124,9 @@ function Snake(cols, rows) {
             this.growth++;
         }
 
-        // Growth that's still owed, say from catching the mini snake, holds the
-        // tail still. If the head is about to run into it, the tail moves out of
-        // the way this time and the growth waits a move instead of killing you.
+        // Growth that's still owed from eating food holds the tail still. If the
+        // head is about to run into it, the tail moves out of the way this time
+        // and the growth waits a move instead of killing you.
         var tail = this.body[0];
         var growing = this.growth > 0 && !(next.x === tail.x && next.y === tail.y && !ate);
 
