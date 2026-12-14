@@ -15,6 +15,7 @@ var GHOST_TIME = window.matchMedia("(pointer: coarse)").matches ? 3500 : 2500;
 var TRAP_SIZE = 80;
 var BONUS_TIME = 12000;
 var BONUS_POINTS = 3;
+var MINI_POINTS = 2;
 
 var SIX_SEVEN = 67;
 var INFINITY_AT = 45;
