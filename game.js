@@ -2,7 +2,7 @@ var COLS = 21;
 var ROWS = 21;
 var MAX_CELL = 34;
 var HUD_HEIGHT = 52;
-var SIDEBAR_WIDTH = 304;
+var SIDEBAR_WIDTH = 324;
 
 // Speeds are in moves per second.
 var START_SPEED = 7;
