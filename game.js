@@ -48,7 +48,7 @@ var BOMB_GAP_MAX = 5000;
 // How far from your head, in cells, a bomb can show up.
 var BOMB_DISTANCE = 5;
 
-var FOOD_RUNS_AT = 140;
+var FOOD_RUNS_AT = 100;
 var FOOD_MOVE_TIME = 3000;
 
 // After you die an arrow key starts a new game, but only after this long.
